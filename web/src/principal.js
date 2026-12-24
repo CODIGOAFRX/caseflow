@@ -105,14 +105,22 @@ function pintarPie() {
   if (grabacion && j) botones.push(...[1, 2, 4].map((v) => h('button.discreto', { type: 'button', 'aria-pressed': String(v === ritmo), 'aria-label': `Velocidad ${v}`, onclick: () => { ritmo = v; fuente.acelerar(v); pintarPie(); } }, `×${v}`)));
   if (fuente.modo === 'directo') botones.push(accion('Base de datos', 'tabla', () => tablas.abrir()));
   botones.push(accion(sonido.activo ? 'Con sonido' : 'Sin sonido', sonido.activo ? 'sonido' : 'silencio', () => sonido.alternar(), { 'aria-pressed': String(sonido.activo) }));
-  if (fuente.modo === 'directo' && casos.length && j?.estado !== 'en_marcha') botones.push(accion('Empezar de cero', 'atras', async () => { await fuente.reiniciar(); await cargar(); }));
+  if (fuente.modo === 'directo' && casos.length && j?.estado !== 'en_marcha') {
+    botones.push(accion(borrando ? 'Pulsa otra vez para borrarlo todo' : 'Empezar de cero', 'atras', async () => {
+      if (!borrando) { borrando = setTimeout(() => { borrando = 0; pintarPie(); }, 4000); return; }
+      clearTimeout(borrando);
+      borrando = 0;
+      await fuente.reiniciar();
+      await cargar();
+    }));
+  }
 
   // Se repinta con cada evento: hay que devolver el foco al mismo botón.
   const enfocado = [...pie.querySelectorAll('button')].indexOf(document.activeElement);
   pie.replaceChildren(h('div.pie-texto', null, trozos, grabacion && h('p.nota-grabacion', null, `Grabación real del ${new Date(grabacion.creada).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}, con ${grabacion.modelo}.`)), h('div.botones', null, botones));
   if (enfocado >= 0) pie.querySelectorAll('button')[enfocado]?.focus();
 }
-let ritmo = 1;
+let ritmo = 1, borrando = 0;
 
 const voz = $('#voz');
 function anunciar(e) {

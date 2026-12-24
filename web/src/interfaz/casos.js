@@ -32,7 +32,7 @@ export function crearPanelCasos(panel, { estado, fuente, avisar }) {
     const firma = `${c.estado}|${c.resultado}|${c.numero}`;
     if (f.dataset.firma === firma) return;
     const cambia = f.dataset.firma && f.dataset.estado !== c.estado;
-    Object.assign(f.dataset, { firma, estado: c.estado });
+    Object.assign(f.dataset, { firma, estado: c.estado, resultado: c.resultado ?? '' });
     f.replaceChildren(h('button', { type: 'button', onclick: () => abrir(c.id) },
       marca(c),
       h('span.quien', null, h('b', null, c.cliente.nombre), h('span', { lang: c.idioma }, c.asunto)),
@@ -100,7 +100,7 @@ export function crearPanelCasos(panel, { estado, fuente, avisar }) {
     const arriba = vistaFicha.scrollTop;
     vistaFicha.replaceChildren(...[
       h('button.volver', { type: 'button', onclick: cerrar }, icono('atras'), 'Todos los casos'),
-      h('header', null, marca(c), h('div', null, h('h1', null, c.cliente.nombre), h('p', null, `Caso ${c.numero}, ${c.pedido ? `pedido ${c.pedido}` : 'sin pedido'}. Escribe ${c.idioma ? `en ${IDIOMAS[c.idioma] ?? c.idioma} ` : ''}desde ${c.cliente.ciudad}.`)), h('span.estado', { dataset: { estado: c.estado } }, etiqueta(c))),
+      h('header', null, marca(c), h('div', null, h('h1', null, c.cliente.nombre), h('p', null, `Caso ${c.numero}, ${c.pedido ? `pedido ${c.pedido}` : 'sin pedido'}. Escribe ${c.idioma ? `en ${IDIOMAS[c.idioma] ?? c.idioma} ` : ''}desde ${c.cliente.ciudad}.`)), h('span.estado', { dataset: { estado: c.estado, resultado: c.resultado ?? '' } }, etiqueta(c))),
       h('blockquote.mensaje', { lang: c.idioma }, c.mensaje),
       c.respuesta && h('blockquote.mensaje.respuesta', { lang: c.idioma }, h('b', { lang: 'es' }, 'Payico contesta'), c.respuesta),
       h('h2', null, 'Qué ha hecho'),

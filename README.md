@@ -30,7 +30,7 @@ Lo que más se nota al usarlo:
 
 ## Arrancarlo
 
-Hace falta [Rust](https://rustup.rs) 1.88 o posterior, Node 22 o posterior y una cuenta de ChatGPT con acceso a Codex.
+Hace falta [Rust](https://rustup.rs) 1.89 o posterior, Node 22 o posterior y una cuenta de ChatGPT con acceso a Codex.
 
 ```bash
 npm install                     # el cliente de Codex, con la versión fijada

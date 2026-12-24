@@ -1,5 +1,6 @@
 .pagina-como { background: var(--fondo); }
-html:has(.pagina-como) { scroll-behavior: smooth; scroll-padding-top: 90px; }
+html:has(.pagina-como) { scroll-padding-top: 90px; }
+@media (prefers-reduced-motion: no-preference) { html:has(.pagina-como) { scroll-behavior: smooth; } }
 .pagina-como .barra { position: fixed; inset: 0 0 auto; z-index: 5; }
 .pagina-como .barra::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(var(--fondo) 55%, transparent); }
 .pagina-como .barra .boton { margin-left: auto; background: #fff; }
@@ -62,9 +63,9 @@ html:has(.pagina-como) { scroll-behavior: smooth; scroll-padding-top: 90px; }
 .preguntas details { border-top: 1px solid #b4cbd4; }
 .preguntas summary { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 68px; font-size: 1.1875rem; font-weight: 660; letter-spacing: -.01em; cursor: pointer; list-style: none; }
 .preguntas summary::-webkit-details-marker { display: none; }
-.preguntas summary::after { content: ""; flex: none; width: 11px; height: 11px; margin-right: 6px; border: solid var(--azulado); border-width: 0 2.4px 2.4px 0; rotate: 45deg; translate: 0 -3px; transition: rotate .3s var(--salida); }
+.preguntas summary::after { content: ""; flex: none; width: 11px; height: 11px; margin-right: 6px; border: solid var(--azulado); border-width: 0 2.4px 2.4px 0; rotate: 45deg; translate: 0 -3px; transition: rotate .28s var(--salida); }
 .preguntas [open] summary::after { rotate: 225deg; translate: 0 3px; }
-.preguntas details::details-content { height: 0; overflow: clip; transition: height .32s var(--salida), content-visibility .32s allow-discrete; }
+.preguntas details::details-content { height: 0; overflow: clip; transition: height .28s var(--salida), content-visibility .28s allow-discrete; }
 .preguntas details[open]::details-content { height: auto; }
 .preguntas p { max-width: 66ch; padding-bottom: 24px; font-size: 1.0625rem; line-height: 1.6; }
 

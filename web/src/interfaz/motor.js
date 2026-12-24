@@ -18,8 +18,8 @@ export function crearMotor(zona, { fuente, avisar, refrescar }) {
   async function abrirAjustes(m, ajustes) {
     let modelos = [];
     try { const r = await fuente.modelos(); modelos = r.modelos; } catch (e) { avisar(e.message); }
-    const modelo = h('select', { id: 'modelo' }, modelos.map((x) => h('option', { value: x.id, selected: x.id === (ajustes?.modelo ?? m.modelo) }, x.nombre)));
-    const esfuerzo = h('select', { id: 'esfuerzo' }, [['low', 'Rápido'], ['medium', 'Medio'], ['high', 'A fondo']].map(([v, n]) => h('option', { value: v, selected: v === ajustes?.esfuerzo }, n)));
+    const modelo = h('select', { id: 'modelo', name: 'modelo' }, modelos.map((x) => h('option', { value: x.id, selected: x.id === (ajustes?.modelo ?? m.modelo) }, x.nombre)));
+    const esfuerzo = h('select', { id: 'esfuerzo', name: 'esfuerzo' }, [['low', 'Rápido'], ['medium', 'Medio'], ['high', 'A fondo']].map(([v, n]) => h('option', { value: v, selected: v === ajustes?.esfuerzo }, n)));
     const guardar = () => fuente.ajustar({ modelo: modelo.value, esfuerzo: esfuerzo.value }).then(refrescar, (e) => avisar(e.message));
     modelo.addEventListener('change', guardar);
     esfuerzo.addEventListener('change', guardar);

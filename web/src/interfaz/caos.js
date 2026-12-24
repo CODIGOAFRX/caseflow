@@ -10,7 +10,7 @@ export function crearCaos(dialogo, { fuente, avisar, alSoltar }) {
   const total = () => Object.values(cantidades).reduce((a, b) => a + b, 0);
   const soltar = h('button.boton.fuerte', { type: 'submit' });
   const cuadricula = h('div.tipos'), chips = h('div.idiomas', { role: 'group', 'aria-label': 'Idiomas de los clientes' });
-  const propio = h('textarea', { id: 'caso-propio', rows: '3', maxlength: '800', placeholder: 'Hola, el abrigo me llegó con un botón menos…' });
+  const propio = h('textarea', { id: 'caso-propio', name: 'mensaje', autocomplete: 'off', rows: '2', maxlength: '800', placeholder: 'Hola, el abrigo me llegó con un botón menos…' });
 
   function pintar() {
     const lleno = total() >= MAXIMO;

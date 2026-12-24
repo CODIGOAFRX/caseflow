@@ -35,7 +35,7 @@ svg { display: block; flex: none; }
 .boton.principal { background: var(--azulado); color: #fff; }
 .boton.fuerte { background: var(--teja); color: #fff; }
 .boton:disabled { background: #dde6ea; color: #55707c; }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .barra nav a:hover { text-decoration-color: currentColor; }
   .boton:not(:disabled):hover { background: #dfeaee; }
   .boton.principal:not(:disabled):hover { background: #0e4d51; }
@@ -46,4 +46,5 @@ svg { display: block; flex: none; }
   .barra nav { gap: 16px; font-size: .9375rem; }
   .barra nav a[aria-current] { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+/* Sin desplazamientos, pero los cambios de color y opacidad siguen avisando de lo que ocurre. */
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-property: color, background-color, opacity, text-decoration-color !important; } }

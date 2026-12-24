@@ -12,7 +12,7 @@
 <body class="pagina-como">
 <a class="salto" href="#contenido">Ir al contenido</a>
 <header class="barra">
-  <a class="marca" href="../">CaseFlow</a>
+  <a class="marca" href="../" translate="no">CaseFlow</a>
   <nav aria-label="Páginas"><a href="../">Oficina</a><a href="./" aria-current="page">Cómo funciona</a></nav>
   <a class="boton" id="repo" href="https://github.com/CODIGOAFRX/caseflow">Ver el código</a>
 </header>
@@ -33,7 +33,7 @@
     <div class="texto">
       <h2>Entra un mensaje</h2>
       <p>El botón Caos manda una sola petición con los tipos y las cantidades. El servidor inventa, para cada caso, un cliente, un pedido, sus pagos y su envío, y lo guarda todo en SQLite antes de avisar a nadie.</p>
-      <pre><code>POST /api/caos
+      <pre translate="no"><code>POST /api/caos
 { "casos": { "talla": 2, "perdido": 1, "trampa": 1 },
   "idiomas": ["es", "fr", "ca"] }</code></pre>
       <p>Los casos quedan en cola. Payico los coge de uno en uno, primero los urgentes. No hay que pedirle nada por chat.</p>
@@ -44,7 +44,7 @@
     <div class="texto">
       <h2>Cada caso estrena conversación</h2>
       <p>El servidor habla con <code>codex app-server</code>, el programa oficial de OpenAI que usa la sesión de ChatGPT del ordenador. Por cada caso abre un hilo nuevo y vacío.</p>
-      <pre><code>thread/start
+      <pre translate="no"><code>thread/start
 { "model": "gpt-6.3-astra",
   "ephemeral": true,
   "isolatedDynamicTools": true,
@@ -58,7 +58,7 @@
     <div class="texto">
       <h2>El agente pide y el servidor ejecuta</h2>
       <p>Cuando el modelo necesita algo, para y lo pide. No escribe SQL ni conoce la base de datos: elige una herramienta y rellena sus argumentos.</p>
-      <pre><code>item/tool/call
+      <pre translate="no"><code>item/tool/call
 { "tool": "consultar_pedido",
   "arguments": { "pedido": "CB-1048" } }</code></pre>
       <p>El servidor busca, contesta con lo justo y guarda dos eventos: lo que se pidió y lo que salió. Con el segundo, Payico cierra el cajón y sigue.</p>
@@ -69,7 +69,7 @@
     <div class="texto">
       <h2>Las normas están en el código, no en el prompt</h2>
       <p>En la primera prueba, un modelo pequeño creó una devolución sin mirar antes el pedido. Pedírselo mejor habría reducido el fallo. Comprobarlo en el servidor lo elimina.</p>
-      <pre><code>{ "success": false,
+      <pre translate="no"><code>{ "success": false,
   "error": { "codigo": "consulta_primero",
     "mensaje": "Consulta el pedido antes de cambiarlo." } }</code></pre>
       <p>El rechazo vuelve al agente, que lo lee y rectifica. Lo mismo pasa si intenta tocar el pedido de otro cliente, devolver más de lo pagado o cambiar algo fuera de plazo.</p>
@@ -80,7 +80,7 @@
     <div class="texto">
       <h2>El cambio y su evento se guardan a la vez</h2>
       <p>Reservar una talla baja el stock, crea el cambio y apunta el evento en la misma transacción. O entra todo o no entra nada.</p>
-      <pre><code>BEGIN IMMEDIATE;
+      <pre translate="no"><code>BEGIN IMMEDIATE;
   UPDATE productos    SET stock = stock - 1 …
   INSERT INTO devoluciones …
   INSERT INTO operaciones  …
@@ -102,7 +102,7 @@ COMMIT;</code></pre>
     <div class="texto">
       <h2>La pantalla se entera después</h2>
       <p>Cada evento guardado sale hacia el navegador por SSE, con su número. Payico se mueve porque ha llegado un evento, y la campana suena porque el caso ya está cerrado en la base de datos.</p>
-      <pre><code>id: 214
+      <pre translate="no"><code>id: 214
 data: { "tipo": "caso.resuelto", "caso": 6,
         "datos": { "resultado": "resuelto", … } }</code></pre>
       <p>Si se corta la conexión, el navegador dice cuál fue el último que vio y el servidor continúa desde ahí, sin saltos ni repeticiones.</p>

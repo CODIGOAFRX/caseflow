@@ -198,6 +198,8 @@ pub fn planificar(peticion: &Peticion) -> Resultado<Plan> {
     let semilla = peticion.semilla.unwrap_or_else(semilla_nueva);
     let mut azar = Azar::nuevo(semilla);
     azar.barajar(&mut tipos);
+    // Numerados en el orden en que se van a atender: la lista se resuelve de arriba abajo.
+    tipos.sort_by_key(|t| t.ficha().3);
     azar.barajar(&mut idiomas);
     // Se reparten por turnos, así salen todos los idiomas elegidos.
     let casos = tipos.into_iter().zip(idiomas.into_iter().cycle()).collect();
@@ -290,7 +292,8 @@ pub fn escrito_a_mano(
     }
     let nuevo = NuevoCaso {
         tipo: tipo.map_or("manual", Tipo::clave),
-        prioridad: tipo.map_or(2, |t| t.ficha().3),
+        // Quien acaba de escribirlo está mirando: pasa por delante de la tanda.
+        prioridad: 0,
         canal: "chat",
         // No se sabe hasta que alguien lo lea: se rellena con el idioma de la respuesta.
         idioma: None,
