@@ -1,0 +1,10 @@
+{
+  "name": "caseflow",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Un agente de atención al cliente que se ve trabajar",
+  "dependencies": {
+    "@openai/codex": "0.180.0"
+  }
+}
