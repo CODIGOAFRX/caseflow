@@ -37,6 +37,10 @@
 .vacio { padding: 10px 20px 24px; color: var(--tenue); }
 .vacio .grande { margin-bottom: 8px; font-size: 1.1875rem; line-height: 1.3; font-weight: 650; letter-spacing: -.01em; color: var(--tinta); text-wrap: balance; }
 
+.vacio .jornadas { margin-top: 18px; padding: 0; }
+.vacio .jornada { padding: 14px; color: var(--tinta); }
+.vacio .jornada b { font-size: 1.0625rem; }
+.vacio .jornada span { font-size: .9375rem; }
 .lista li button { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 9px 20px; border: 0; border-top: 1px solid var(--linea); background: none; text-align: left; transition: background-color .25s; }
 .lista li button:focus-visible { outline-offset: -3px; }
 .lista li[data-estado=en_curso] button { background: var(--azulado-suave); }

@@ -36,10 +36,10 @@ Hace falta [Rust](https://rustup.rs) 1.89 o posterior, Node 22 o posterior y una
 npm install                     # el cliente de Codex, con la versión fijada
 npm --prefix web install
 npm --prefix web run build
-cargo run --release
+cargo run --release -- --abrir
 ```
 
-Abre <http://127.0.0.1:4310>. Si el equipo no tiene sesión de Codex, la web enseña un botón para entrar con ChatGPT. El consumo sale de tu plan; una jornada de diez casos se ve en los límites que enseña la propia web.
+Se abre <http://127.0.0.1:4310>. Si el equipo no tiene sesión de Codex, la web enseña un botón para entrar con ChatGPT. El consumo sale de tu plan; una jornada de diez casos se ve en los límites que enseña la propia web.
 
 Para probarlo sin gastar, hay un doble que habla el mismo protocolo:
 

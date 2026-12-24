@@ -50,7 +50,7 @@ export function crearPanelCasos(panel, { estado, fuente, avisar, recargar }) {
       h('p', null, a.motivo),
       fuente.modo === 'directo'
         ? h('div.acciones', null, h('button.boton.principal', { type: 'button', onclick: enviar('aprobar') }, a.propuesta ? 'Aprobar' : 'Adelante'), h('button.boton', { type: 'button', onclick: enviar('rechazar') }, 'Rechazar'))
-        : h('p.nota', null, 'En esta grabación ya se decidió: enseguida lo ves.'));
+        : h('p.nota', null, 'En esta grabación ya se decidió. La espera va acortada.'));
   }
 
   // Las firmas van de una en una: con varias a la vez, la lista de casos desaparecería.

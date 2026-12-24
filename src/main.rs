@@ -17,6 +17,23 @@ async fn main() -> ExitCode {
     }
 }
 
+fn abrir_navegador(direccion: &str) {
+    let (programa, previos): (_, &[&str]) = if cfg!(windows) {
+        ("rundll32", &["url.dll,FileProtocolHandler"])
+    } else if cfg!(target_os = "macos") {
+        ("open", &[])
+    } else {
+        ("xdg-open", &[])
+    };
+    if let Err(error) = std::process::Command::new(programa)
+        .args(previos)
+        .arg(direccion)
+        .spawn()
+    {
+        tracing::warn!("No se ha podido abrir el navegador: {error}");
+    }
+}
+
 async fn servir() -> Result<(), String> {
     let config = Config::del_entorno()?;
     // Sólo en esta máquina: el motor usa la sesión de ChatGPT de quien lo ejecuta.
@@ -30,6 +47,9 @@ async fn servir() -> Result<(), String> {
         App::nueva(config).map_err(|e| format!("No se puede preparar la base de datos: {e}"))?;
     app.arrancar();
     tracing::info!("CaseFlow en http://{direccion}");
+    if std::env::args().any(|a| a == "--abrir") {
+        abrir_navegador(&format!("http://{direccion}"));
+    }
     axum::serve(escucha, api::router(app))
         .await
         .map_err(|e| format!("El servidor se ha detenido: {e}"))

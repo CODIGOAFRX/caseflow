@@ -22,17 +22,17 @@ const titulo = () => s('title', {}, 'El navegador manda órdenes por HTTP al ser
 
 function enHorizontal() {
   return s('svg', { viewBox: '0 0 1120 330', role: 'img' }, titulo(), defs(),
-    s('rect', { x: 1, y: 1, width: 874, height: 328, rx: 20, class: 'local' }), s('text', { x: 24, y: 34, class: 'zona' }, 'En el portátil'), s('text', { x: 905, y: 34, class: 'zona' }, 'En internet'),
+    s('rect', { x: 1, y: 1, width: 874, height: 328, rx: 20, class: 'local' }), s('text', { x: 24, y: 34, class: 'zona' }, 'En el portátil'), s('text', { x: 940, y: 34, class: 'zona' }, 'En internet'),
     caja(24, 70, 190, 100, 'Navegador', 'Three.js'), caja(350, 70, 200, 100, 'Servidor', 'Rust y axum', 'principal'), caja(686, 70, 170, 100, 'app-server', 'Codex, de OpenAI'), caja(940, 70, 170, 100, 'Modelo', 'GPT-6.3 Astra'), caja(350, 236, 200, 76, 'SQLite', 'tienda y eventos'),
     flecha('M220 104H342'), nota(281, 94, 'órdenes, HTTP'), flecha('M344 138H222', 'vuelta'), nota(281, 160, 'eventos, SSE'),
     flecha('M556 104H678'), nota(617, 94, 'casos'), flecha('M680 138H558', 'vuelta'), nota(617, 160, 'herramientas'),
-    flecha('M862 120H932'), flecha('M450 176V228'), nota(464, 207, 'una transacción por operación', 'start'));
+    flecha('M862 104H932'), flecha('M934 138H864', 'vuelta'), nota(898, 94, 'contexto'), nota(898, 160, 'decisión'), flecha('M450 176V228'), nota(464, 207, 'una transacción por operación', 'start'));
 }
 
 function enVertical() {
   return s('svg', { viewBox: '0 0 340 640', role: 'img' }, titulo(), defs(),
-    s('rect', { x: 1, y: 1, width: 338, height: 496, rx: 20, class: 'local' }), s('text', { x: 20, y: 32, class: 'zona' }, 'En el portátil'), s('text', { x: 20, y: 530, class: 'zona' }, 'En internet'),
+    s('rect', { x: 1, y: 1, width: 338, height: 496, rx: 20, class: 'local' }), s('text', { x: 20, y: 32, class: 'zona' }, 'En el portátil'), s('text', { x: 90, y: 528, class: 'zona' }, 'En internet'),
     caja(20, 50, 170, 80, 'Navegador', 'Three.js'), caja(20, 216, 170, 80, 'Servidor', 'Rust y axum', 'principal'), caja(20, 396, 170, 80, 'app-server', 'Codex, de OpenAI'), caja(230, 216, 96, 80, 'SQLite', 'eventos'), caja(20, 548, 170, 80, 'Modelo', 'GPT-6.3 Astra'),
     flecha('M70 134V208'), nota(82, 162, 'órdenes, HTTP', 'start'), flecha('M54 212V138', 'vuelta'), nota(82, 188, 'eventos, SSE', 'start'),
-    flecha('M70 300V388'), nota(82, 336, 'casos', 'start'), flecha('M54 392V304', 'vuelta'), nota(82, 362, 'herramientas', 'start'), flecha('M194 256H222'), flecha('M70 480V540'));
+    flecha('M70 300V388'), nota(82, 336, 'casos', 'start'), flecha('M54 392V304', 'vuelta'), nota(82, 362, 'herramientas', 'start'), flecha('M194 256H222'), flecha('M70 480V540'), flecha('M54 544V484', 'vuelta'));
 }

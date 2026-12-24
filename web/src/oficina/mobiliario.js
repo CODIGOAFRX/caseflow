@@ -90,10 +90,10 @@ export function crearMobiliario(tema) {
   pon(caja(0.95, 0.08, 0.8, m.maderaOscura, bandeja[0], 0.78, bandeja[1]), caja(0.12, 0.78, 0.12, m.maderaOscura, bandeja[0], 0, bandeja[1]), caja(0.6, 0.06, 0.6, m.maderaOscura, bandeja[0], 0, bandeja[1], 0.03));
   pon(caja(0.95, 0.12, 0.05, m.acento, bandeja[0], 0.84, bandeja[1] + 0.4, 0.02), caja(0.95, 0.12, 0.05, m.acento, bandeja[0], 0.84, bandeja[1] - 0.4, 0.02), caja(0.05, 0.12, 0.8, m.acento, bandeja[0] - 0.47, 0.84, bandeja[1], 0.02), caja(0.05, 0.12, 0.8, m.acento, bandeja[0] + 0.47, 0.84, bandeja[1], 0.02));
   const vidrio = new THREE.MeshPhysicalMaterial({ color: tema.vidrio, transparent: true, opacity: 0.28, roughness: 0.08, clearcoat: 1 });
-  const curva = new THREE.CatmullRomCurve3([[bandeja[0], 2.35, bandeja[1]], [bandeja[0], 3.3, bandeja[1]], [bandeja[0], 3.95, bandeja[1] - 0.6], [bandeja[0], 4.05, -1.6], [bandeja[0], 4.05, Z + 0.1]].map((p) => new THREE.Vector3(...p)));
+  const curva = new THREE.CatmullRomCurve3([[bandeja[0], 2.35, bandeja[1]], [bandeja[0], 3.3, bandeja[1]], [bandeja[0], 4.3, bandeja[1]]].map((p) => new THREE.Vector3(...p)));
   const tubo = new THREE.Mesh(new THREE.TubeGeometry(curva, 60, 0.27, 20), vidrio);
   vivo.add(tubo);
-  for (const t of [0.0, 0.3, 0.62, 0.97]) {
+  for (const t of [0, 0.5, 1]) {
     const p = curva.getPointAt(t), d = curva.getTangentAt(t);
     const aro = anillo(0.28, 0.045, m.acento, p.x, p.y, p.z);
     aro.lookAt(p.clone().add(d));

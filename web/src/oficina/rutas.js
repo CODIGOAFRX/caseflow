@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export const ZONAS = {
   correo: { nombre: 'Escritorio', x: 0, z: -0.2, mira: 0, sentado: true },
   archivo: { nombre: 'Archivo', x: -4.65, z: -3.75, mira: Math.PI * 0.9 },
-  politicas: { nombre: 'Normas', x: -1.55, z: -3.75, mira: Math.PI * 1.08 },
+  politicas: { nombre: 'Normas', x: -1.25, z: -3.75, mira: Math.PI * 1.08 },
   almacen: { nombre: 'Almacén', x: 4.5, z: -3.6, mira: Math.PI * 0.95 },
   envios: { nombre: 'Envíos', x: -4.3, z: 3.2, mira: 0.1 },
   caja: { nombre: 'Caja', x: 4.75, z: 0.35, mira: Math.PI * 0.5 },

@@ -20,11 +20,12 @@ export async function pintarCronometro(zona, texto) {
     }
     const servidor = filas.reduce((a, f) => a + f.e.datos.ms, 0);
     texto.textContent = `El caso de ${caso.cliente.nombre}, «${caso.asunto}», en una jornada grabada. Tardó ${duracion(total)}, casi todo pensando el modelo. Las ${filas.length} operaciones del servidor sumaron ${servidor < 1 ? 'menos de 1 ms' : `${numero(servidor)} ms`}.`;
-    zona.replaceChildren(h('ol.crono', null, filas.map(({ e, desde, piensa }) => {
-      const barra = h('span.barra-crono', { 'aria-hidden': 'true' });
-      barra.style.setProperty('--desde', `${(desde / total) * 100}%`);
-      barra.style.setProperty('--ancho', `${(piensa / total) * 100}%`);
-      return h('li', { dataset: { ok: e.datos.ok ? 'si' : 'no' } }, h('code', null, e.datos.herramienta), h('span.carril', null, barra), h('span.tiempo', null, `${segundos.format(piensa / 1000)} s`), h('p', null, e.datos.resumen));
+    zona.replaceChildren(h('p.leyenda', null, h('span', null, h('i.muestra', { 'aria-hidden': 'true' }), 'El modelo piensa el paso siguiente'), h('span', null, h('i.golpe', { 'aria-hidden': 'true' }), 'El servidor lo ejecuta, en menos de 1 ms')), h('ol.crono', null, filas.map(({ e, desde, piensa }) => {
+      const barra = h('span.barra-crono', { 'aria-hidden': 'true' }), carril = h('span.carril', null, barra, h('i.golpe', { 'aria-hidden': 'true' }));
+      carril.style.setProperty('--desde', `${(desde / total) * 100}%`);
+      carril.style.setProperty('--ancho', `${(piensa / total) * 100}%`);
+      carril.style.setProperty('--fin', `${((desde + piensa) / total) * 100}%`);
+      return h('li', { dataset: { ok: e.datos.ok ? 'si' : 'no' } }, h('code', null, e.datos.herramienta), carril, h('span.tiempo', null, h('span.oculto', null, 'El modelo piensa '), `${segundos.format(piensa / 1000)} s`), h('p', null, e.datos.resumen));
     })));
   } catch { zona.closest('section').hidden = true; document.querySelector('.indice a[href="#cronometro"]')?.parentElement.remove(); }
 }

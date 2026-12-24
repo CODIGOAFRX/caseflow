@@ -1,7 +1,7 @@
 import { abrirJornada, listarJornadas } from './archivo.js';
 
-// En la grabación nadie firma en ese momento: se respeta una pausa corta y se enseña la decisión que hubo.
-const ESPERA_MAXIMA = 4000;
+// Los tiempos son los reales, salvo lo que tardó alguien en firmar.
+const ESPERA_DE_FIRMA = 4000;
 const FIN_DE_CASO = new Set(['caso.resuelto', 'caso.escalado', 'caso.fallido']);
 
 let alEvento, reloj, cinta = [], posicion = 0, velocidad = 1;
@@ -11,7 +11,9 @@ function siguiente() {
   const evento = cinta[posicion++], proximo = cinta[posicion];
   if (!evento) return;
   alEvento(evento);
-  if (proximo) reloj = setTimeout(siguiente, Math.min(new Date(proximo.momento) - new Date(evento.momento), ESPERA_MAXIMA) / velocidad);
+  if (!proximo) return;
+  const espera = new Date(proximo.momento) - new Date(evento.momento);
+  reloj = setTimeout(siguiente, (proximo.tipo === 'caso.decidido' ? Math.min(espera, ESPERA_DE_FIRMA) : espera) / velocidad);
 }
 
 /** Jornadas reales grabadas: los mismos eventos, con sus mismos tiempos, sin servidor detrás. */

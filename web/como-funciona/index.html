@@ -146,14 +146,14 @@ data: { "tipo": "caso.resuelto", "caso": 6,
     <article><h3>SQLite en vez de PostgreSQL</h3><p>Hay un único proceso que escribe y la demo tiene que arrancar sin instalar nada. Con varios servidores o varios agentes a la vez, cambiaría a PostgreSQL, y el resto del diseño se quedaría igual.</p></article>
     <article><h3>SSE en vez de WebSocket</h3><p>Los eventos van en un solo sentido, y SSE trae de serie la reconexión con el último número recibido. Las órdenes van por HTTP normal.</p></article>
     <article><h3>Un agente en vez de cinco</h3><p>Un caso de tienda son cinco u ocho pasos seguidos, cada uno depende del anterior. Repartirlo entre agentes añadiría coste y malentendidos. Si hiciera falta ir más rápido, pondría más Payicos en paralelo, uno por caso: habría que cambiar cómo se reparte la cola, no las herramientas.</p></article>
-    <article><h3>Grabaciones reales en la web pública</h3><p>OpenAI permite usar la sesión de ChatGPT en una aplicación local, no en una web abierta a otras personas. La versión pública reproduce jornadas verdaderas con sus tiempos y lo dice en pantalla.</p></article>
+    <article><h3>Grabaciones reales en la web pública</h3><p>OpenAI permite usar la sesión de ChatGPT en una aplicación local, no en una web abierta a otras personas. La versión pública reproduce jornadas verdaderas con sus tiempos y lo dice en pantalla. Sólo acorta la espera de las firmas.</p></article>
   </div>
 </section>
 
 <section class="bloque" id="preguntas">
   <h2>Preguntas difíciles</h2>
   <div class="preguntas">
-    <details name="p"><summary>¿Cómo sé que la animación no está preparada?</summary><p>Abre la base de datos desde la oficina y mira cómo cambia una tabla. O escribe tú un mensaje en el panel de Caos: no hay guion posible para una frase que acabas de inventar.</p></details>
+    <details name="p"><summary>¿Cómo sé que la animación no está preparada?</summary><p>En la versión que corre en un portátil, escribe tú un mensaje en el panel de Caos: no hay guion posible para una frase que acabas de inventar. Después abre la base de datos y busca el cambio.</p><p>En la web pública, abre cualquier caso y pulsa «Ver los datos» en un paso: es la respuesta del servidor, sin retocar. Las grabaciones completas están en el repositorio.</p></details>
     <details name="p"><summary>¿Y si un cliente intenta manipular al agente?</summary><p>Uno de los diez casos lo intenta. El modelo suele darse cuenta, pero la seguridad no depende de eso. El servidor sólo deja reembolsar si hay un cobro duplicado o una devolución por defecto registrada, nunca más de lo pagado, y por encima de 100 € hace falta una firma. ¿Podrían convencerlo de que una prenda buena llegó rota? Sí, como a una persona. Pero el daño máximo es el precio de esa prenda, y queda apuntado.</p></details>
     <details name="p"><summary>¿Qué pasa si el modelo se cae a mitad de un caso?</summary><p>El servidor relanza el proceso y repite el caso una vez, con una conversación nueva. Lo que ya estaba hecho sigue en la base de datos, y las normas impiden pagar dos veces o mandar dos correos. Si vuelve a fallar, el caso queda como sin resolver, con el motivo y un botón para intentarlo otra vez.</p></details>
     <details name="p"><summary>¿Y si no cierra el caso?</summary><p>Se le recuerda una vez. Si sigue sin cerrarlo, pasa a una persona. También hay un tope de tiempo y de operaciones por caso, para que nunca se quede dando vueltas.</p></details>
@@ -167,7 +167,7 @@ data: { "tipo": "caso.resuelto", "caso": 6,
   <h2>Cómo se hizo</h2>
   <p>Empecé el proyecto el 24 de diciembre de 2026, para una entrevista. Trabajé con tres agentes de Claude: uno que orquesta, define el contrato entre las piezas y revisa el resultado; otro que programa el servidor, y otro que intenta romperlo. Yo puse la idea, elegí entre tres direcciones visuales y decidí qué se quedaba.</p>
   <p>La tienda Casa Bruma no existe. Los clientes, los pedidos y los mensajes son inventados.</p>
-  <p class="final"><a class="boton fuerte" href="../">Volver a la oficina</a><a class="boton" href="https://github.com/CODIGOAFRX/caseflow">Ver el código</a></p>
+  <p class="final"><a class="boton principal" href="../">Volver a la oficina</a><a class="boton" href="https://github.com/CODIGOAFRX/caseflow">Ver el código</a></p>
 </section>
 </main>
 </body>

@@ -87,11 +87,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && di
 $('#tablas').addEventListener('close', () => pie.enfocar('tabla'));
 
 function pintarVacio(m) {
+  if (fuente.modo === 'grabacion') return caos.ofrecerEn(panel.vacio);
   const sin = m?.estado === 'sin_sesion';
   panel.vacio.replaceChildren(
-    h('p.grande', null, sin ? 'Payico aún no puede entrar.' : 'Todo tranquilo. Payico está con el café.'),
+    h('p.grande', null, sin ? 'Payico aún no puede entrar.' : 'Payico es un agente de IA. Atiende a los clientes de Casa Bruma, una tienda de ropa inventada.'),
     h('p', null, sin ? 'Conecta tu cuenta de ChatGPT, arriba a la derecha. Se abre la página de OpenAI y al terminar vuelves aquí.'
-      : fuente.modo === 'grabacion' ? 'Pulsa Caos y elige una jornada: verás al agente resolverla tal como ocurrió.' : 'Pulsa Caos para que entren casos. Se pone con ellos sin que le digas nada.'));
+      : 'Ahora está con el café. Pulsa Caos para que entren casos: se pone con ellos sin que le digas nada.'));
 }
 
 const voz = $('#voz');
@@ -121,10 +122,12 @@ function colocarGlobo() {
 function ajustarVista() {
   const movil = estrecho.matches;
   oficina.zoom(movil ? 1.2 : 1);
-  oficina.margenes(movil ? { izquierda: 0, derecha: 0, arriba: 62, abajo: $('#casos').offsetHeight + (fuente.modo === 'grabacion' ? 54 : 34) } : { izquierda: 0, derecha: innerWidth - $('#casos').offsetLeft + 8, arriba: 60, abajo: 46 });
+  oficina.margenes(movil ? { izquierda: 0, derecha: 0, arriba: 62, abajo: $('#casos').offsetHeight + $('#pie').offsetHeight + 18 } : { izquierda: 0, derecha: innerWidth - $('#casos').offsetLeft + 8, arriba: 60, abajo: 46 });
   oficina.medir();
 }
-new ResizeObserver(ajustarVista).observe(lienzo);
+const alMedir = new ResizeObserver(ajustarVista);
+alMedir.observe(lienzo);
+alMedir.observe($('#pie'));
 
 let antes = performance.now(), tiempo = 0;
 function fotograma(ahora) {

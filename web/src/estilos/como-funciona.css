@@ -39,15 +39,22 @@ html:has(.pagina-como) { scroll-padding-top: 90px; }
 .esquema .principal text, .esquema .principal .nombre { fill: #fff; }
 .esquema .zona { font-size: 15px; font-weight: 650; fill: var(--tenue); }
 .esquema .nota-via { font-size: 14px; fill: var(--tinta); }
-.esquema .via { fill: none; stroke: var(--teja); stroke-width: 2.2; stroke-linecap: round; }
+.esquema .via { fill: none; stroke: var(--tinta); stroke-width: 2.2; stroke-linecap: round; }
 .esquema .vuelta { stroke: var(--azulado); }
 .piezas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px 56px; }
 .piezas dt { font-size: 1.1875rem; font-weight: 700; margin-bottom: 4px; }
 .piezas dd { color: var(--tenue); line-height: 1.55; }
 
-.crono { margin-top: 36px; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 34px; font-size: .9375rem; }
+.leyenda span { display: inline-flex; align-items: center; gap: 9px; }
+.muestra { width: 26px; height: 12px; border-radius: 4px; background: var(--azulado); }
+.golpe { width: 4px; height: 22px; border-radius: 2px; background: var(--tinta); }
+.crono { margin-top: 18px; }
+.crono code { justify-self: start; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .crono li { display: grid; grid-template-columns: 190px 1fr 62px; gap: 4px 18px; align-items: center; padding: 12px 0; border-top: 1px solid #b4cbd4; }
 .crono .carril { position: relative; height: 18px; }
+.crono .golpe { position: relative; display: block; left: calc(var(--fin) + 2px); top: -2px; }
 .barra-crono { position: absolute; left: var(--desde); width: max(var(--ancho), 3px); height: 100%; border-radius: 5px; background: var(--azulado); }
 .crono [data-ok=no] .barra-crono { background: var(--teja); }
 .crono .tiempo { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
