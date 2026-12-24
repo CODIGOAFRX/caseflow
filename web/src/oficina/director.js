@@ -11,7 +11,7 @@ const VELOCIDAD = 4.7;
  * campana coinciden. Si se acumula trabajo, Payico aprieta el paso; nunca se inventa nada para rellenar.
  * Lo que hace la persona (soltar casos, firmar, pausar) se ve en la interfaz al momento, sin esperar a la escena.
  */
-const AL_MOMENTO = new Set(['jornada.iniciada', 'caso.entrado', 'caso.decidido', 'jornada.parada']);
+const AL_MOMENTO = new Set(['jornada.iniciada', 'caso.entrado', 'caso.decidido', 'caso.reintentado', 'jornada.parada']);
 
 export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
   const { payico, muebles, escena } = oficina;
@@ -102,6 +102,7 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
       sobres.ponerSinAnimar(sobres.enBandeja + 1);
       await esperar(0.7);
     },
+    async 'caso.reintentado'() { sobres.ponerSinAnimar(sobres.enBandeja + 1); },
     async 'caso.resuelto'(e, caso) {
       await ir('campana');
       payico.postura('campana');

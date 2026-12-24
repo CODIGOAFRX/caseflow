@@ -74,6 +74,7 @@ function paso({ tipo, datos: d }) {
         h('details', null, h('summary', null, 'Ver los datos'), h('pre', null, JSON.stringify({ herramienta: d.herramienta, resultado: d.resultado }, null, 2))));
     case 'caso.escalado': return elemento('espera', 'Espera una firma', h('p', null, d.motivo));
     case 'caso.decidido': return elemento(d.decision === 'aprobar' ? 'si' : 'no', d.decision === 'aprobar' ? 'Una persona lo aprueba' : 'Una persona lo rechaza', d.nota && h('p', null, d.nota), cambios(d.cambios));
+    case 'caso.reintentado': return elemento('espera', 'Vuelve a la cola');
     case 'caso.fallido': return elemento('no', 'Se queda sin resolver', h('p', null, d.motivo));
     default: return null;
   }

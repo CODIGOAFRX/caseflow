@@ -21,6 +21,7 @@ export function crearEstado(alCambiar) {
     'caso.decidido': (e) => { poner(e.caso, { estado: 'pendiente' }); aprobaciones.delete(e.datos.aprobacion); },
     'caso.resuelto': (e) => poner(e.caso, { estado: 'resuelto', ...e.datos }),
     'caso.fallido': (e) => poner(e.caso, { estado: 'fallido', resumen: e.datos.motivo }),
+    'caso.reintentado': (e) => poner(e.caso, { estado: 'pendiente', resumen: null }),
     'jornada.parada': (e) => {
       jornada = { ...jornada, estado: 'parada', motivo: e.datos.motivo };
       for (const c of casos.values()) if (c.estado === 'en_curso') poner(c.id, { estado: 'pendiente' });
