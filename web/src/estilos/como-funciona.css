@@ -7,7 +7,7 @@ html:has(.pagina-como) { scroll-behavior: smooth; scroll-padding-top: 90px; }
 .recorrido { position: relative; }
 .escenario { position: sticky; top: 0; height: 100dvh; margin-bottom: -100dvh; }
 .escenario canvas { width: 100%; height: 100%; display: block; }
-.capitulo { position: relative; display: grid; align-items: center; min-height: 135dvh; padding: 0 24px; pointer-events: none; }
+.capitulo { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: 135dvh; padding: 0 24px; pointer-events: none; }
 .capitulo.portada { min-height: 100dvh; }
 .capitulo:last-child { min-height: 125dvh; }
 .texto { width: min(42vw, 540px); pointer-events: auto; }
