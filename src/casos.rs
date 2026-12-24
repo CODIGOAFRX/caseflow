@@ -43,6 +43,10 @@ pub struct Caso {
     pub entrado: String,
     pub empezado: Option<String>,
     pub terminado: Option<String>,
+    /// Los tres, sólo con el caso cerrado: lo que duró, herramientas usadas y tokens gastados.
+    pub ms: Option<i64>,
+    pub llamadas: Option<i64>,
+    pub tokens: Option<i64>,
 }
 
 pub struct NuevoCaso<'a> {
@@ -58,7 +62,10 @@ pub struct NuevoCaso<'a> {
 
 const CONSULTA: &str = "SELECT c.id, c.numero, c.tipo, c.prioridad, c.canal, c.idioma, c.asunto, c.mensaje, \
     cl.nombre, cl.ciudad, cl.pais, c.pedido, c.estado, c.resultado, c.resumen, c.respuesta, \
-    c.entrado, c.empezado, c.terminado FROM casos c JOIN clientes cl ON cl.id = c.cliente";
+    c.entrado, c.empezado, c.terminado, \
+    CASE WHEN c.estado = 'resuelto' THEN CAST(ROUND((julianday(c.terminado) - julianday(c.empezado)) * 86400000) AS INTEGER) END, \
+    CASE WHEN c.estado = 'resuelto' THEN c.llamadas END, CASE WHEN c.estado = 'resuelto' THEN c.tokens END \
+    FROM casos c JOIN clientes cl ON cl.id = c.cliente";
 
 fn de_fila(f: &Row<'_>) -> rusqlite::Result<Caso> {
     Ok(Caso {
@@ -83,6 +90,9 @@ fn de_fila(f: &Row<'_>) -> rusqlite::Result<Caso> {
         entrado: f.get(16)?,
         empezado: f.get(17)?,
         terminado: f.get(18)?,
+        ms: f.get(19)?,
+        llamadas: f.get(20)?,
+        tokens: f.get(21)?,
     })
 }
 

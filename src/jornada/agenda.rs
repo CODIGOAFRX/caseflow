@@ -32,7 +32,7 @@ async fn atender(app: &App, caso: i64) {
         if intento > 1
             && let Err(error) = app
                 .almacen
-                .escribir(|tx| super::reintentar(tx, caso, intento))
+                .escribir(|tx| super::anotar_reintento(tx, caso, intento))
         {
             tracing::error!("{error}");
         }

@@ -21,6 +21,7 @@ pub enum Tipo {
     CasoDecidido,
     CasoResuelto,
     CasoFallido,
+    CasoReintentado,
     JornadaParada,
     JornadaTerminada,
 }
@@ -39,6 +40,7 @@ impl Tipo {
             Self::CasoDecidido => "caso.decidido",
             Self::CasoResuelto => "caso.resuelto",
             Self::CasoFallido => "caso.fallido",
+            Self::CasoReintentado => "caso.reintentado",
             Self::JornadaParada => "jornada.parada",
             Self::JornadaTerminada => "jornada.terminada",
         }

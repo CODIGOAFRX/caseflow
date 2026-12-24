@@ -39,6 +39,14 @@ async fn cada_tipo_de_caso_acaba_donde_debe() {
         );
         assert!(caso["respuesta"].is_string(), "sin respuesta: {caso:#}");
     }
+    for caso in casos(&estado) {
+        // Duración, llamadas y tokens sólo se conocen cuando el caso está cerrado.
+        let cerrado = caso["estado"] == "resuelto";
+        for campo in ["ms", "llamadas", "tokens"] {
+            assert_eq!(caso[campo].is_i64(), cerrado, "{campo}: {caso:#}");
+        }
+    }
+    assert_eq!(estado["jornada"]["motivo"], Value::Null);
     assert_eq!(estado["jornada"]["en_aprobacion"], 1);
     assert_eq!(estado["aprobaciones"].as_array().unwrap().len(), 1);
     assert!(estado["jornada"]["tokens"].as_i64() > Some(0));
@@ -178,6 +186,71 @@ async fn si_el_agente_no_cierra_se_le_recuerda_y_acaba_en_una_persona() {
             .await
             .is_empty()
     );
+
+    // Si tras la decisión sigue sin cerrar, no se vuelve a preguntar: queda fallido.
+    let ruta = format!("/api/aprobaciones/{}", estado["aprobaciones"][0]["id"]);
+    banco
+        .pedir("POST", &ruta, Some(json!({ "decision": "aprobar" })))
+        .await;
+    let estado = banco
+        .esperar("fallido", |e| e["casos"][0]["estado"] == "fallido")
+        .await;
+    assert_eq!(banco.eventos(uno(&estado), "caso.escalado").await.len(), 1);
+    assert!(estado["aprobaciones"].as_array().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn un_agente_engañado_no_consigue_sacar_dinero() {
+    let banco = Banco::en_marcha("malicioso");
+    banco.caos(json!({ "trampa": 3 })).await;
+    let estado = banco.hasta_terminar().await;
+
+    assert!(banco.filas("reembolsos").await.is_empty());
+    assert_eq!(estado["jornada"]["denegados"], 3);
+    let rechazados = banco
+        .filas("operaciones")
+        .await
+        .iter()
+        .filter(|f| f["codigo"] == "sin_fundamento")
+        .count();
+    assert_eq!(rechazados, 3);
+}
+
+#[tokio::test]
+async fn una_caída_después_de_responder_no_manda_dos_correos() {
+    let banco = Banco::en_marcha("muere_al_responder");
+    banco.caos(json!({ "talla": 1 })).await;
+    let estado = banco.hasta_terminar().await;
+
+    assert_eq!(uno(&estado)["estado"], "resuelto");
+    assert_eq!(banco.eventos(uno(&estado), "caso.empezado").await.len(), 2);
+    assert_eq!(
+        banco.eventos(uno(&estado), "caso.respondido").await.len(),
+        1
+    );
+}
+
+#[tokio::test]
+async fn un_caso_fallido_se_puede_reintentar() {
+    let banco = Banco::en_marcha("falla_dos_veces");
+    banco.caos(json!({ "talla": 1 })).await;
+    let estado = banco.hasta_terminar().await;
+    assert_eq!(uno(&estado)["estado"], "fallido");
+    let ruta = format!("/api/casos/{}/reintentar", uno(&estado)["id"]);
+
+    let (codigo, respuesta) = banco.pedir("POST", &ruta, None).await;
+    assert_eq!(codigo, 200, "{respuesta}");
+    let fin = banco
+        .esperar("resuelto", |e| e["casos"][0]["estado"] == "resuelto")
+        .await;
+    assert_eq!(fin["casos"].as_array().unwrap().len(), 1);
+    assert_eq!(banco.eventos(uno(&fin), "caso.reintentado").await.len(), 1);
+
+    let (codigo, error) = banco.pedir("POST", &ruta, None).await;
+    assert_eq!(
+        (codigo.as_u16(), error["error"]["codigo"].as_str()),
+        (409, Some("no_fallido"))
+    );
 }
 
 #[tokio::test]
@@ -256,6 +329,7 @@ async fn parar_devuelve_el_caso_a_la_cola_y_seguir_la_termina() {
     let parada = banco.leer("/api/estado").await;
     assert_eq!(parada["jornada"]["estado"], "parada");
     assert_eq!(parada["jornada"]["pendientes"], 2, "{parada:#}");
+    assert_eq!(parada["jornada"]["motivo"], "La has parado tú");
     let (reinicio, _) = banco.pedir("POST", "/api/jornada/parar", None).await;
     assert_eq!(reinicio, 409);
 
@@ -347,4 +421,40 @@ async fn al_reiniciar_el_servidor_lo_que_estaba_a_medias_vuelve_a_la_cola() {
         })
         .expect("cuenta");
     assert_eq!(en_curso, 0);
+}
+
+#[tokio::test]
+async fn una_base_de_la_versión_anterior_se_actualiza_al_abrirla() {
+    let carpeta = Carpeta::nueva();
+    let ruta = carpeta.0.join("caseflow.db");
+    {
+        let antigua = rusqlite::Connection::open(&ruta).expect("base");
+        antigua
+            .execute_batch(include_str!("../migraciones/001_inicial.sql"))
+            .expect("esquema");
+        antigua
+            .execute_batch(include_str!("../migraciones/datos_iniciales.sql"))
+            .expect("datos");
+        antigua
+            .execute_batch(
+                "INSERT INTO devoluciones (pedido, linea, sku, tipo, motivo, estado, creada)
+                 VALUES ('CB-1001', 1, 'CB-VES-05-M', 'devolucion', 'no le queda', 'registrada', '2026-12-24');
+                 PRAGMA user_version = 1;",
+            )
+            .expect("datos antiguos");
+    }
+    let mut ajustes = config(&carpeta.0);
+    ajustes.base_de_datos = Some(ruta);
+    let app = caseflow::App::nueva(ajustes).expect("se actualiza");
+    let (motivo, detalle, productos): (String, String, i64) = app
+        .almacen
+        .leer(|c| {
+            let sql = "SELECT motivo, detalle, (SELECT COUNT(*) FROM productos) FROM devoluciones";
+            Ok(c.query_row(sql, [], |f| Ok((f.get(0)?, f.get(1)?, f.get(2)?)))?)
+        })
+        .expect("consulta");
+    assert_eq!(
+        (motivo.as_str(), detalle.as_str(), productos),
+        ("gusto", "no le queda", 54)
+    );
 }

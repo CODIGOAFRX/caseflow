@@ -5,8 +5,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::{TERMINADA, reactivar, ultima};
-use crate::ajustes;
+use super::{TERMINADA, anunciar, reactivar, ultima};
 use crate::bd::ahora;
 use crate::casos::{self, estado};
 use crate::error::{Error, Resultado};
@@ -91,9 +90,7 @@ pub fn decidir(con: &Connection, id: i64, aprobar: bool, nota: Option<&str>) -> 
         && actual.estado == TERMINADA
     {
         reactivar(con, actual.id)?;
-        let esfuerzo = ajustes::leer(con)?.esfuerzo;
-        let datos = json!({ "total": actual.total, "modelo": actual.modelo, "esfuerzo": esfuerzo });
-        eventos::registrar(con, actual.id, None, Tipo::JornadaIniciada, datos)?;
+        anunciar(con, actual.id)?;
     }
     Ok(caso)
 }

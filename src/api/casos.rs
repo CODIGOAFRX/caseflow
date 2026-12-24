@@ -7,13 +7,13 @@ use axum::extract::{Path, State};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::{Cuerpo, numero};
+use super::{Cuerpo, motor_listo, numero};
 use crate::App;
 use crate::bd::tablas::{self, Tabla};
 use crate::casos;
 use crate::error::{Error, Resultado};
 use crate::eventos::{self, Evento};
-use crate::jornada::aprobaciones;
+use crate::jornada::{aprobaciones, recuperar_fallido};
 
 pub async fn detalle(
     State(app): State<Arc<App>>,
@@ -32,6 +32,19 @@ pub async fn detalle(
         Ok(json!({ "caso": caso, "eventos": eventos, "filas": filas }))
     })?;
     Ok(Json(detalle))
+}
+
+pub async fn reintentar(
+    State(app): State<Arc<App>>,
+    Path(id): Path<String>,
+) -> Resultado<Json<Value>> {
+    let id = numero(&id)?;
+    motor_listo(&app).await?;
+    let caso = app.almacen.escribir(|tx| {
+        recuperar_fallido(tx, id)?;
+        casos::exigir(tx, id)
+    })?;
+    Ok(Json(json!({ "caso": caso })))
 }
 
 /// Las filas que aparecen en los cambios del caso, sin repetir y en el orden en que se tocaron.

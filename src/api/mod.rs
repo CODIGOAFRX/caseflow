@@ -36,6 +36,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/caos", get(caos::catalogo).post(caos::desatar))
         .route("/api/casos", post(caos::escribir))
         .route("/api/casos/{id}", get(casos::detalle))
+        .route("/api/casos/{id}/reintentar", post(casos::reintentar))
         .route("/api/aprobaciones/{id}", post(casos::decidir))
         .route("/api/tablas/{nombre}", get(casos::tabla))
         .route("/api/jornada/parar", post(jornada::parar))

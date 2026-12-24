@@ -12,10 +12,10 @@ use serde_json::json;
 use crate::ajustes::Ajustes;
 use crate::bd::ahora;
 use crate::casos::{self, estado};
-use crate::error::Resultado;
+use crate::error::{Error, Resultado};
 use crate::eventos::{self, Tipo};
 use crate::herramientas::{
-    datos_de_escalado, pasar_a_persona as dejar_en_espera, registrar_operacion,
+    datos_de_escalado, pasar_a_persona as dejar_en_espera, registrar_operacion, ya_decidido,
 };
 
 pub const EN_MARCHA: &str = "en_marcha";
@@ -30,6 +30,8 @@ pub struct Jornada {
     pub esfuerzo: String,
     pub inicio: String,
     pub fin: Option<String>,
+    /// Por qué está parada; `null` en los demás estados.
+    pub motivo: Option<String>,
     pub total: i64,
     pub pendientes: i64,
     pub resueltos: i64,
@@ -48,7 +50,8 @@ pub fn ultima(con: &Connection) -> Resultado<Option<Jornada>> {
             COUNT(CASE WHEN c.estado = 'resuelto' AND c.resultado = 'denegado' THEN 1 END),
             COUNT(CASE WHEN c.estado = 'esperando_aprobacion' THEN 1 END),
             COUNT(CASE WHEN c.estado = 'fallido' THEN 1 END),
-            COALESCE(SUM(c.tokens), 0)
+            COALESCE(SUM(c.tokens), 0),
+            j.motivo
         FROM jornadas j LEFT JOIN casos c ON c.jornada = j.id
         GROUP BY j.id ORDER BY j.id DESC LIMIT 1";
     let fila = con.query_row(sql, [], |f| {
@@ -66,6 +69,7 @@ pub fn ultima(con: &Connection) -> Resultado<Option<Jornada>> {
             en_aprobacion: f.get(10)?,
             fallidos: f.get(11)?,
             tokens: f.get(12)?,
+            motivo: f.get(13)?,
         })
     });
     Ok(fila.optional()?)
@@ -103,7 +107,7 @@ pub fn poner_en_marcha(
 
 fn reactivar(con: &Connection, jornada: i64) -> Resultado<()> {
     con.execute(
-        "UPDATE jornadas SET estado = 'en_marcha', fin = NULL WHERE id = ?1",
+        "UPDATE jornadas SET estado = 'en_marcha', fin = NULL, motivo = NULL WHERE id = ?1",
         [jornada],
     )?;
     Ok(())
@@ -182,8 +186,8 @@ pub fn parar(con: &Connection, motivo: &str) -> Resultado<bool> {
         }
     }
     con.execute(
-        "UPDATE jornadas SET estado = 'parada' WHERE id = ?1",
-        [jornada.id],
+        "UPDATE jornadas SET estado = 'parada', motivo = ?2 WHERE id = ?1",
+        params![jornada.id, motivo],
     )?;
     eventos::registrar(
         con,
@@ -215,21 +219,12 @@ pub fn resolver(con: &Connection, caso: i64) -> Resultado<bool> {
         return Ok(false);
     }
     let ficha = casos::exigir(con, caso)?;
-    let (llamadas, tokens): (i64, i64) = con.query_row(
-        "SELECT llamadas, tokens FROM casos WHERE id = ?1",
-        [caso],
-        |f| Ok((f.get(0)?, f.get(1)?)),
-    )?;
-    let ms = match &ficha.empezado {
-        Some(empezado) => milisegundos(con, empezado, &fin)?,
-        None => 0,
-    };
     let datos = json!({
         "resultado": ficha.resultado,
         "resumen": ficha.resumen,
-        "ms": ms,
-        "llamadas": llamadas,
-        "tokens": tokens,
+        "ms": ficha.ms,
+        "llamadas": ficha.llamadas,
+        "tokens": ficha.tokens,
     });
     eventos::registrar(
         con,
@@ -245,7 +240,8 @@ fn sigue_en_curso(con: &Connection, caso: i64) -> Resultado<bool> {
     Ok(casos::estado_de(con, caso)?.as_deref() == Some(estado::EN_CURSO))
 }
 
-pub fn reintentar(con: &Connection, caso: i64, intento: u32) -> Resultado<()> {
+/// El motor ha fallado y se prueba otra vez sin sacar el caso de las manos del agente.
+pub fn anotar_reintento(con: &Connection, caso: i64, intento: u32) -> Resultado<()> {
     if sigue_en_curso(con, caso)? {
         let datos = json!({ "intento": intento });
         eventos::registrar(
@@ -282,6 +278,10 @@ pub fn pasar_a_persona(con: &Connection, caso: i64, motivo: &str) -> Resultado<(
     if !sigue_en_curso(con, caso)? {
         return Ok(());
     }
+    // Sólo hay una escalada por caso: si la persona ya decidió, el caso queda como fallido.
+    if ya_decidido(con, caso)? {
+        return fallar(con, caso, motivo);
+    }
     let id = dejar_en_espera(con, caso, motivo, None)?;
     let argumentos = json!({ "motivo": motivo });
     // La firma «agente» sería falsa: lo decide el servidor en nombre de quien supervisa.
@@ -294,4 +294,42 @@ pub fn pasar_a_persona(con: &Connection, caso: i64, motivo: &str) -> Resultado<(
         Tipo::CasoEscalado,
         datos,
     )
+}
+
+/// Devuelve a la cola un caso fallido y pone la jornada en marcha.
+pub fn recuperar_fallido(con: &Connection, caso: i64) -> Resultado<()> {
+    let ficha = casos::exigir(con, caso)?;
+    if ficha.estado != estado::FALLIDO {
+        return Err(Error::conflicto(
+            "no_fallido",
+            "Sólo se reintentan los casos que han fallado",
+        ));
+    }
+    let id = jornada_del_caso(con, caso)?;
+    let Some(jornada) = ultima(con)?.filter(|j| j.id == id) else {
+        return Err(Error::conflicto(
+            "jornada_anterior",
+            "Ese caso es de una jornada anterior",
+        ));
+    };
+    con.execute(
+        "UPDATE casos SET estado = 'pendiente', resumen = NULL, empezado = NULL, terminado = NULL WHERE id = ?1",
+        [caso],
+    )?;
+    eventos::registrar(con, id, Some(caso), Tipo::CasoReintentado, json!({}))?;
+    if jornada.estado != EN_MARCHA {
+        reactivar(con, id)?;
+        anunciar(con, id)?;
+    }
+    Ok(())
+}
+
+/// Cuenta que una jornada que ya existía vuelve a estar en marcha.
+fn anunciar(con: &Connection, jornada: i64) -> Resultado<()> {
+    if let Some(actual) = ultima(con)?.filter(|j| j.id == jornada) {
+        let esfuerzo = crate::ajustes::leer(con)?.esfuerzo;
+        let datos = json!({ "total": actual.total, "modelo": actual.modelo, "esfuerzo": esfuerzo });
+        eventos::registrar(con, jornada, None, Tipo::JornadaIniciada, datos)?;
+    }
+    Ok(())
 }
