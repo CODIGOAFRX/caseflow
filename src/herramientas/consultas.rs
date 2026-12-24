@@ -73,7 +73,7 @@ fn lineas(con: &Connection, codigo: &str) -> Result<Vec<Value>, Fallo> {
         "SELECT json_object('sku', l.sku, 'referencia', p.referencia, 'producto', p.nombre, 'talla', p.talla,
                 'cantidad', l.cantidad, 'precio_centimos', l.precio_centimos,
                 'devolucion', CASE WHEN d.id IS NOT NULL
-                    THEN json_object('tipo', d.tipo, 'estado', d.estado, 'talla_nueva', d.talla_nueva) END)
+                    THEN json_object('tipo', d.tipo, 'motivo', d.motivo, 'estado', d.estado, 'talla_nueva', d.talla_nueva) END)
          FROM lineas l JOIN productos p ON p.sku = l.sku LEFT JOIN devoluciones d ON d.linea = l.id
          WHERE l.pedido = ?1 ORDER BY l.id",
         codigo,

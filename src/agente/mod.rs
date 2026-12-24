@@ -11,8 +11,8 @@ pub const INSTRUCCIONES: &str = include_str!("instrucciones.md");
 pub const INSTRUCCIONES_DE_ENTORNO: &str =
     "Trabaja sólo con las herramientas de la tienda. No tienes terminal, archivos ni internet.";
 
-pub const RECORDATORIO: &str = "El caso sigue abierto. Termínalo ahora: responde al cliente y usa cerrar_caso, \
-    o pásalo a una persona con escalar_a_persona.";
+pub const RECORDATORIO: &str = "El caso sigue abierto. Termínalo ahora: responde al cliente si aún no lo has hecho \
+    y usa cerrar_caso, o pásalo a una persona con escalar_a_persona.";
 
 /// El caso va como JSON para que nada de lo que escriba el cliente pueda hacerse pasar por instrucciones.
 pub fn encargo(con: &Connection, caso: i64) -> Resultado<String> {

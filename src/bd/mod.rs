@@ -7,13 +7,18 @@ pub mod tablas;
 
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::Instant;
 
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 use tokio::sync::watch;
 
 use crate::error::Resultado;
 
-const ESQUEMA: &str = include_str!("../../migraciones/001_inicial.sql");
+/// En orden. `user_version` guarda cuántas se han aplicado; las nuevas se añaden al final.
+const MIGRACIONES: [&str; 2] = [
+    include_str!("../../migraciones/001_inicial.sql"),
+    include_str!("../../migraciones/002_motivos.sql"),
+];
 const DATOS_INICIALES: &str = include_str!("../../migraciones/datos_iniciales.sql");
 
 /// En orden de borrado: primero quien referencia, después lo referenciado.
@@ -56,14 +61,10 @@ impl Almacen {
     fn preparar(mut con: Connection) -> Resultado<Self> {
         con.pragma_update(None, "foreign_keys", true)?;
         con.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
-        let version: i64 = con.query_row("PRAGMA user_version", [], |f| f.get(0))?;
-        if version == 0 {
-            let tx = con.transaction()?;
-            tx.execute_batch(ESQUEMA)?;
-            tx.execute_batch(DATOS_INICIALES)?;
-            tx.pragma_update(None, "user_version", 1)?;
-            tx.commit()?;
-        }
+        // Con WAL basta para no corromper nada y evita un volcado a disco por cada evento:
+        // con un antivirus de por medio, esos volcados alargan el tiempo con el cerrojo cogido.
+        con.pragma_update(None, "synchronous", "NORMAL")?;
+        migrar(&mut con)?;
         let (cambios, _) = watch::channel(0);
         Ok(Self {
             con: Mutex::new(con),
@@ -77,15 +78,21 @@ impl Almacen {
     }
 
     pub fn leer<T>(&self, f: impl FnOnce(&Connection) -> Resultado<T>) -> Resultado<T> {
-        f(&self.bloquear())
+        let pedido = Instant::now();
+        let con = self.bloquear();
+        let valor = f(&con);
+        avisar_si_tarda("lectura", pedido);
+        valor
     }
 
     pub fn escribir<T>(&self, f: impl FnOnce(&Transaction<'_>) -> Resultado<T>) -> Resultado<T> {
+        let pedido = Instant::now();
         let mut con = self.bloquear();
         let antes = con.total_changes();
         let tx = con.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let valor = f(&tx)?;
         tx.commit()?;
+        avisar_si_tarda("escritura", pedido);
         // Sin cambios no se avisa: la agenda consulta la cola con una escritura y se despertaría sola.
         if con.total_changes() != antes {
             self.cambios.send_modify(|n| *n += 1);
@@ -96,6 +103,32 @@ impl Almacen {
     /// Se despierta después de cada escritura confirmada.
     pub fn cambios(&self) -> watch::Receiver<u64> {
         self.cambios.subscribe()
+    }
+}
+
+fn migrar(con: &mut Connection) -> Resultado<()> {
+    let aplicadas: u32 = con.query_row("PRAGMA user_version", [], |f| f.get(0))?;
+    let total = MIGRACIONES.len() as u32;
+    if aplicadas >= total {
+        return Ok(());
+    }
+    let tx = con.transaction()?;
+    for migracion in MIGRACIONES.iter().skip(aplicadas as usize) {
+        tx.execute_batch(migracion)?;
+    }
+    if aplicadas == 0 {
+        tx.execute_batch(DATOS_INICIALES)?;
+    }
+    tx.pragma_update(None, "user_version", total)?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// Deja rastro si la base hace esperar: es lo primero que hay que mirar ante una petición lenta.
+fn avisar_si_tarda(que: &str, desde: Instant) {
+    let ms = desde.elapsed().as_millis();
+    if ms > 500 {
+        tracing::warn!("{que} de la base en {ms} ms (espera del cerrojo incluida)");
     }
 }
 

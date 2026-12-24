@@ -21,6 +21,24 @@ pub fn reembolsado(con: &Connection, pedido: &str) -> rusqlite::Result<i64> {
     con.query_row(sql, [pedido], |f| f.get(0))
 }
 
+pub fn ha_reembolsado(con: &Connection, caso: i64) -> rusqlite::Result<bool> {
+    let sql = "SELECT EXISTS (SELECT 1 FROM reembolsos WHERE caso = ?1)";
+    con.query_row(sql, [caso], |f| f.get(0))
+}
+
+/// Lo que queda por devolver con un motivo que consta: cobrado de más y prendas defectuosas,
+/// menos lo que ya se haya devuelto del pedido.
+fn justificado(con: &Connection, pedido: &str) -> rusqlite::Result<i64> {
+    let sql = "SELECT
+        MAX(0, (SELECT COALESCE(SUM(importe_centimos), 0) FROM pagos WHERE pedido = ?1)
+               - (SELECT total_centimos FROM pedidos WHERE codigo = ?1))
+        + (SELECT COALESCE(SUM(l.precio_centimos * l.cantidad), 0)
+           FROM devoluciones d JOIN lineas l ON l.id = d.linea
+           WHERE d.pedido = ?1 AND d.tipo = 'devolucion' AND d.motivo = 'defecto')";
+    let fundado: i64 = con.query_row(sql, [pedido], |f| f.get(0))?;
+    Ok(fundado - reembolsado(con, pedido)?)
+}
+
 /// Un importe es válido si es positivo y no supera lo que queda por devolver.
 pub fn comprobar_importe(con: &Connection, pedido: &str, importe: i64) -> Result<(), Fallo> {
     if importe <= 0 {
@@ -95,16 +113,18 @@ pub fn emitir_reembolso(
         ));
     }
     // Uno por caso: si el motor se cae y el caso se reintenta, no se paga dos veces.
-    let repetido: bool = con.query_row(
-        "SELECT EXISTS (SELECT 1 FROM reembolsos WHERE caso = ?1)",
-        [ctx.caso],
-        |f| f.get(0),
-    )?;
-    if repetido {
+    if ha_reembolsado(con, ctx.caso)? {
         return Err(rechazo(
             "reembolso_ya_emitido",
             "En este caso ya se ha emitido un reembolso",
         ));
+    }
+    // El agente sólo paga lo que la base puede justificar; lo demás lo decide una persona.
+    if importe > justificado(con, pedido)? {
+        let mensaje = "Sin fundamento para ese importe. Sólo puedes devolver lo cobrado de más \
+            (un cobro duplicado en los pagos) o el precio de una prenda con devolución registrada \
+            por defecto. Para cualquier otro caso, escalar_a_persona";
+        return Err(rechazo("sin_fundamento", mensaje));
     }
     // El límite es por pedido, no por operación: trocear un importe grande no lo esquiva.
     let del_agente: i64 = con.query_row(

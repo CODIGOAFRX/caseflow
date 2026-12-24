@@ -6,6 +6,7 @@ use serde_json::json;
 
 use super::{Contexto, Fallo, Salida, caja, rechazo};
 use crate::bd::ahora;
+use crate::casos::estado;
 use crate::eventos::Tipo;
 use crate::texto::{euros, nombre_idioma};
 
@@ -30,10 +31,20 @@ pub fn escalar(con: &Connection, ctx: &Contexto, args: Escalado) -> Result<Salid
             "El motivo debe tener entre 1 y 500 caracteres",
         ));
     }
+    // Tras la decisión de una persona no se vuelve a preguntar: así un caso no se paga dos veces.
+    if ya_decidido(con, ctx.caso)? {
+        let mensaje = "Una persona ya ha decidido este caso: cuéntaselo al cliente y cierra";
+        return Err(rechazo("ya_decidido", mensaje));
+    }
     let importe = match args.propuesta {
         None => None,
         Some(p) if p.accion == "reembolso" => {
             caja::comprobar_importe(con, ctx.pedido()?, p.importe_centimos)?;
+            // Si ya se ha devuelto algo, aprobar la propuesta pagaría por segunda vez.
+            if caja::ha_reembolsado(con, ctx.caso)? {
+                let mensaje = "En este caso ya se ha emitido un reembolso";
+                return Err(rechazo("reembolso_ya_emitido", mensaje));
+            }
             Some(p.importe_centimos)
         }
         Some(_) => {
@@ -77,6 +88,12 @@ pub fn pasar_a_persona(
     Ok(id)
 }
 
+pub fn ya_decidido(con: &Connection, caso: i64) -> rusqlite::Result<bool> {
+    let sql =
+        "SELECT EXISTS (SELECT 1 FROM aprobaciones WHERE caso = ?1 AND estado <> 'pendiente')";
+    con.query_row(sql, [caso], |f| f.get(0))
+}
+
 pub fn datos_de_escalado(aprobacion: i64, motivo: &str, importe: Option<i64>) -> serde_json::Value {
     let propuesta = importe.map(|c| json!({ "accion": "reembolso", "importe_centimos": c }));
     json!({ "aprobacion": aprobacion, "motivo": motivo, "propuesta": propuesta })
@@ -89,6 +106,15 @@ pub struct Respuesta {
 }
 
 pub fn responder(con: &Connection, ctx: &Contexto, args: Respuesta) -> Result<Salida, Fallo> {
+    // Un correo por decisión: un reintento tras una caída no puede mandar otro.
+    if ctx.respondido {
+        let mensaje = if ctx.estado == estado::ESPERANDO_APROBACION {
+            "Ya has avisado al cliente: termina, el caso lo tiene una persona"
+        } else {
+            "Ya has respondido al cliente: cierra el caso con cerrar_caso"
+        };
+        return Err(rechazo("ya_respondido", mensaje));
+    }
     let mensaje = args.mensaje.trim();
     let largo = mensaje.chars().count();
     if !(20..=1200).contains(&largo) {

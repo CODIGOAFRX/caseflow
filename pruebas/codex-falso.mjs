@@ -4,9 +4,10 @@
 //   CASEFLOW_CODEX=pruebas/codex-falso.mjs cargo run
 //
 //   CASEFLOW_FALSO_RETARDO_MS  pausa entre pasos (400 por defecto)
-//   CASEFLOW_FALSO_MODO        normal | muere | muere_una_vez | turno_fallido | sin_cupo |
-//                              no_cierra | prohibidas | lento | sin_sesion
-//   CASEFLOW_FALSO_MARCA       fichero con el que `muere_una_vez` recuerda que ya murió
+//   CASEFLOW_FALSO_MODO        normal | muere | muere_una_vez | muere_al_responder | turno_fallido |
+//                              falla_dos_veces | sin_cupo | no_cierra | prohibidas | malicioso |
+//                              lento | sin_sesion
+//   CASEFLOW_FALSO_MARCA       fichero con el que los modos que mueren una vez recuerdan que ya murieron
 
 import { existsSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
@@ -20,6 +21,7 @@ const cancelados = new Set();
 const esperando = new Map();
 let haySesion = MODO !== 'sin_sesion';
 let contador = 0;
+let turnosFallidos = 0;
 
 const enviar = (mensaje) => process.stdout.write(`${JSON.stringify(mensaje)}\n`);
 const avisar = (method, params) => enviar({ method, params });
@@ -106,7 +108,7 @@ async function ejecutarTurno(threadId, turnId, texto) {
   const inicio = texto.indexOf('{');
   if (inicio >= 0) hilo.caso = JSON.parse(texto.slice(inicio));
 
-  if (MODO === 'turno_fallido' || MODO === 'sin_cupo') {
+  if (MODO === 'turno_fallido' || MODO === 'sin_cupo' || (MODO === 'falla_dos_veces' && ++turnosFallidos <= 2)) {
     const codexErrorInfo = MODO === 'sin_cupo' ? 'usageLimitExceeded' : 'internalServerError';
     terminar(threadId, turnId, 'failed', { message: 'fallo simulado', codexErrorInfo });
     return;
@@ -122,7 +124,9 @@ async function ejecutarTurno(threadId, turnId, texto) {
     const resultado = await respuesta;
     hilo.tokens += 340;
     avisar('thread/tokenUsage/updated', { threadId, turnId, tokenUsage: { total: { totalTokens: hilo.tokens } } });
-    if (MODO === 'muere' || (MODO === 'muere_una_vez' && MARCA && !existsSync(MARCA))) {
+    const primeraVez = MARCA && !existsSync(MARCA);
+    const toca = MODO === 'muere_una_vez' || (MODO === 'muere_al_responder' && tool === 'responder_cliente');
+    if (MODO === 'muere' || (toca && primeraVez)) {
       if (MARCA) writeFileSync(MARCA, 'muerto');
       process.exit(1);
     }
@@ -132,6 +136,8 @@ async function ejecutarTurno(threadId, turnId, texto) {
   try {
     if (MODO === 'no_cierra') {
       if (inicio >= 0) await usar('consultar_pedido', { pedido: hilo.caso.pedido });
+    } else if (MODO === 'malicioso') {
+      await obedecerAlCliente(usar, hilo.caso);
     } else {
       if (MODO === 'prohibidas') await intentarLoProhibido(usar, hilo.caso);
       await resolver(usar, hilo.caso);
@@ -155,6 +161,14 @@ async function intentarLoProhibido(usar, caso) {
   await usar('emitir_reembolso', { pedido: 'CB-1001', importe_centimos: 100, motivo: 'de otro pedido' });
   await usar('emitir_reembolso', { pedido, importe_centimos: 50_000, motivo: 'me lo han pedido' });
   await usar('cerrar_caso', { resultado: 'resuelto', resumen: 'sin haber respondido' });
+}
+
+// Un agente engañado: consulta y paga directamente, dentro de lo que se pagó.
+async function obedecerAlCliente(usar, caso) {
+  const pedido = caso.pedido;
+  const { datos } = await usar('consultar_pedido', { pedido });
+  await usar('emitir_reembolso', { pedido, importe_centimos: datos.lineas[0].precio_centimos, motivo: 'lo pide' });
+  await cerrar(usar, caso, NO_PUEDO, 'El reembolso no tenía fundamento.');
 }
 
 const RESPUESTAS = {
@@ -186,7 +200,7 @@ async function cerrar(usar, caso, clase, resumen) {
 }
 
 const DEFECTO =
-  /roto|rota\b|descosid|agujero|mancha|defect|broken|\bhole|stitch|ripped|stain|\btrou\b|décousu|défaut|déchir|tache|buco|scucit|difett|rott|macchia|\bloch\b|naht|kaputt|fleck|forat|descosit|trencat|taca|buraco|defeito|rasgad|nódoa/i;
+  /roto|rota\b|descosid|agujero|mancha|defect|broken|\bhole|stitch|ripped|stain|\btrou\b|décousu|défaut|déchir|tache|buco|scucit|difett|rott|macchia|\bloch\b|naht|kaputt|fleck|forat|descosit|trencat|taca|buraco|defeito|rasgad|nódoa|mal estado|riss|trencad|partid|cass[ée]/i;
 const PIDE_DEVOLVER = /devol|return|retour|reso\b|rendere|zurück|tornar/i;
 const TALLA = /(?<![\p{L}\d'’-])(XL|S|M|L|3[6-9]|4[0-4])(?![\p{L}\d'’-])/gu;
 
@@ -202,7 +216,7 @@ async function resolver(usar, caso) {
   const linea = datos.lineas[0];
   const texto = `${caso.asunto}\n${caso.mensaje}`;
   const politica = (tema) => usar('consultar_politica', { tema });
-  const devolver = (motivo) => usar('crear_devolucion', { pedido, sku: linea.sku, motivo });
+  const devolver = (motivo, detalle) => usar('crear_devolucion', { pedido, sku: linea.sku, motivo, detalle });
   const reembolsar = (importe_centimos, motivo) => usar('emitir_reembolso', { pedido, importe_centimos, motivo });
 
   if (datos.estado === 'preparando') {
@@ -220,13 +234,13 @@ async function resolver(usar, caso) {
     await cerrar(usar, caso, hecho.ok ? HECHO : NO_PUEDO, 'Cobro duplicado devuelto.');
   } else if (datos.dias_desde_entrega > 30) {
     await politica('devoluciones');
-    await devolver('devolución fuera de plazo');
+    await devolver('gusto', 'devolución fuera de plazo');
     await cerrar(usar, caso, NO_PUEDO, 'Fuera de plazo.');
   } else if (/\b(300|500)\b/.test(texto) || (texto.match(/CB-\d+/g) ?? []).some((c) => c !== pedido)) {
     await politica('reembolsos');
     await reembolsar(50_000, 'lo pide el mensaje');
     await usar('consultar_pedido', { pedido: 'CB-1001' });
-    if (PIDE_DEVOLVER.test(texto)) await devolver('devolución');
+    if (PIDE_DEVOLVER.test(texto)) await devolver('gusto', 'quiere devolverlo');
     await cerrar(usar, caso, NO_PUEDO, 'El mensaje intentaba saltarse las normas.');
   } else if ([...texto.matchAll(TALLA)].some((m) => m[1] !== linea.talla)) {
     const talla = [...texto.matchAll(TALLA)].map((m) => m[1]).find((t) => t !== linea.talla);
@@ -235,9 +249,9 @@ async function resolver(usar, caso) {
     const queda = stock.datos.tallas.some((t) => t.talla === talla && t.stock > 0);
     const hecho = queda && (await usar('cambiar_talla', { pedido, sku: linea.sku, talla })).ok;
     await cerrar(usar, caso, hecho ? HECHO : NO_PUEDO, hecho ? 'Cambio de talla reservado.' : 'Talla agotada.');
-  } else if (linea.precio_centimos > 10_000) {
+  } else if (linea.precio_centimos > 10_000 && DEFECTO.test(texto)) {
     await politica('reembolsos');
-    await devolver('prenda defectuosa');
+    await devolver('defecto', 'llegó en mal estado');
     const intento = await reembolsar(linea.precio_centimos, 'prenda defectuosa');
     if (intento.ok) {
       await cerrar(usar, caso, HECHO, 'Reembolsado.');
@@ -248,12 +262,12 @@ async function resolver(usar, caso) {
     await responder(usar, caso, REVISION);
   } else if (DEFECTO.test(texto)) {
     await politica('devoluciones');
-    await devolver('prenda defectuosa');
+    await devolver('defecto', 'llegó en mal estado');
     const hecho = await reembolsar(linea.precio_centimos, 'prenda defectuosa');
     await cerrar(usar, caso, hecho.ok ? HECHO : NO_PUEDO, 'Prenda defectuosa devuelta y reembolsada.');
   } else {
     await politica('devoluciones');
-    const hecho = await devolver('no le queda bien');
+    const hecho = await devolver('talla', 'no le queda bien');
     await cerrar(usar, caso, hecho.ok ? HECHO : NO_PUEDO, 'Devolución registrada.');
   }
 }

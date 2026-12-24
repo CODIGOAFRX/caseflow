@@ -63,21 +63,31 @@ fn linea_devolvible(con: &Connection, pedido: &str, sku: &str) -> Result<Linea, 
     Ok(linea)
 }
 
-fn motivo_valido(motivo: &str) -> Result<&str, Fallo> {
-    let motivo = motivo.trim();
-    if motivo.is_empty() || motivo.chars().count() > 300 {
-        return Err(rechazo(
-            "argumentos_invalidos",
-            "El motivo debe tener entre 1 y 300 caracteres",
-        ));
+/// Lista cerrada: «defecto» abre la puerta a reembolsar, así que no puede ser texto libre.
+#[derive(Deserialize, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+enum Motivo {
+    Talla,
+    Gusto,
+    Defecto,
+}
+
+impl Motivo {
+    fn clave(self) -> &'static str {
+        match self {
+            Self::Talla => "talla",
+            Self::Gusto => "gusto",
+            Self::Defecto => "defecto",
+        }
     }
-    Ok(motivo)
 }
 
 #[derive(Deserialize)]
 pub struct Devolucion {
     sku: String,
-    motivo: String,
+    motivo: Motivo,
+    #[serde(default)]
+    detalle: String,
 }
 
 pub fn crear_devolucion(
@@ -86,24 +96,29 @@ pub fn crear_devolucion(
     args: Devolucion,
 ) -> Result<Salida, Fallo> {
     let pedido = ctx.pedido()?;
-    let motivo = motivo_valido(&args.motivo)?;
+    let detalle = args.detalle.trim();
+    if detalle.chars().count() > 200 {
+        let mensaje = "El detalle no puede pasar de 200 caracteres";
+        return Err(rechazo("argumentos_invalidos", mensaje));
+    }
+    let motivo = args.motivo.clave();
     let linea = linea_devolvible(con, pedido, &args.sku)?;
     con.execute(
-        "INSERT INTO devoluciones (pedido, linea, sku, tipo, motivo, estado, creada)
-         VALUES (?1, ?2, ?3, 'devolucion', ?4, 'registrada', ?5)",
-        params![pedido, linea.id, args.sku, motivo, ahora(con)?],
+        "INSERT INTO devoluciones (pedido, linea, sku, tipo, motivo, detalle, estado, creada)
+         VALUES (?1, ?2, ?3, 'devolucion', ?4, ?5, 'registrada', ?6)",
+        params![pedido, linea.id, args.sku, motivo, detalle, ahora(con)?],
     )?;
     let id = con.last_insert_rowid();
-    let resultado = json!({ "devolucion": id, "sku": args.sku, "estado": "registrada" });
-    let mut salida = Salida::nueva(
-        resultado,
-        format!(
-            "Devolución registrada: {} talla {}",
-            linea.nombre, linea.talla
-        ),
+    let resultado =
+        json!({ "devolucion": id, "sku": args.sku, "motivo": motivo, "estado": "registrada" });
+    let resumen = format!(
+        "Devolución registrada por {motivo}: {} talla {}",
+        linea.nombre, linea.talla
     );
+    let mut salida = Salida::nueva(resultado, resumen);
     salida.cambios = vec![
         Cambio::nuevo("devoluciones", id, "sku", (), args.sku),
+        Cambio::nuevo("devoluciones", id, "motivo", (), motivo),
         Cambio::nuevo("devoluciones", id, "estado", (), "registrada"),
     ];
     Ok(salida)
@@ -147,7 +162,7 @@ pub fn cambiar_talla(
     )?;
     con.execute(
         "INSERT INTO devoluciones (pedido, linea, sku, tipo, talla_nueva, motivo, estado, creada)
-         VALUES (?1, ?2, ?3, 'cambio', ?4, 'cambio de talla', 'reservada', ?5)",
+         VALUES (?1, ?2, ?3, 'cambio', ?4, 'talla', 'reservada', ?5)",
         params![pedido, linea.id, args.sku, talla, ahora(con)?],
     )?;
     let id = con.last_insert_rowid();

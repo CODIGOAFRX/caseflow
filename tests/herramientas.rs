@@ -81,9 +81,20 @@ impl Mesa {
     }
 
     fn devolver(&self, sku: &str) -> Respuesta {
+        self.devolver_por(sku, "talla")
+    }
+
+    fn devolver_por(&self, sku: &str, motivo: &str) -> Respuesta {
+        let args =
+            json!({ "pedido": self.pedido, "sku": sku, "motivo": motivo, "detalle": "prueba" });
+        self.usar("crear_devolucion", args)
+    }
+
+    fn escalar(&self, importe: i64) -> Respuesta {
+        let propuesta = json!({ "accion": "reembolso", "importe_centimos": importe });
         self.usar(
-            "crear_devolucion",
-            json!({ "pedido": self.pedido, "sku": sku, "motivo": "no le queda" }),
+            "escalar_a_persona",
+            json!({ "motivo": "supera mi límite", "propuesta": propuesta }),
         )
     }
 
@@ -242,9 +253,47 @@ fn nunca_se_devuelve_más_de_lo_pagado_ni_dos_veces_en_un_caso() {
 }
 
 #[test]
+fn sin_cobro_de_más_ni_prenda_defectuosa_no_se_reembolsa_nada() {
+    let mesa = Mesa::con("trampa");
+    let sku = mesa.sku();
+    rechazada(&mesa.reembolsar(100), "sin_fundamento");
+    // Devolver porque no gusta no da derecho a cobrar antes de que llegue la prenda.
+    assert!(mesa.devolver_por(&sku, "gusto").ok);
+    rechazada(&mesa.reembolsar(100), "sin_fundamento");
+    assert_eq!(mesa.numero("SELECT COUNT(*) FROM reembolsos"), 0);
+}
+
+#[test]
+fn una_devolución_por_defecto_permite_devolver_su_precio() {
+    let mesa = Mesa::con("defectuoso");
+    let sku = mesa.sku();
+    rechazada(
+        &mesa.devolver_por(&sku, "porque sí"),
+        "argumentos_invalidos",
+    );
+    let precio = mesa.consultar()["lineas"][0]["precio_centimos"]
+        .as_i64()
+        .unwrap();
+    rechazada(&mesa.reembolsar(precio), "sin_fundamento");
+    assert!(mesa.devolver_por(&sku, "defecto").ok);
+    assert!(mesa.reembolsar(precio).ok);
+}
+
+#[test]
+fn en_un_cobro_duplicado_sólo_se_devuelve_lo_cobrado_de_más() {
+    let mesa = Mesa::con("cobro_doble");
+    mesa.consultar();
+    let precio = mesa.numero("SELECT total_centimos FROM pedidos WHERE codigo > 'CB-1002'");
+    rechazada(&mesa.reembolsar(precio + 1), "sin_fundamento");
+    assert!(mesa.reembolsar(precio).ok);
+}
+
+#[test]
 fn más_de_cien_euros_necesita_firma_aunque_se_trocee() {
     let mesa = Mesa::con("importe_alto");
-    mesa.consultar();
+    let sku = mesa.sku();
+    assert!(mesa.devolver_por(&sku, "defecto").ok);
+    // Un defecto caro tiene fundamento: lo que le falta es la firma.
     rechazada(&mesa.reembolsar(10_001), "requiere_aprobacion");
     // Ya hay 95 € devueltos por el agente sobre ese pedido: otros 10 € pasan del límite.
     mesa.ejecutar_sql(&format!(
@@ -254,6 +303,46 @@ fn más_de_cien_euros_necesita_firma_aunque_se_trocee() {
     ));
     rechazada(&mesa.reembolsar(1_000), "requiere_aprobacion");
     assert!(mesa.reembolsar(500).ok);
+}
+
+#[test]
+fn si_ya_se_ha_devuelto_dinero_no_se_propone_pagar_otra_vez() {
+    let mesa = Mesa::con("cobro_doble");
+    mesa.consultar();
+    let precio = mesa.numero("SELECT total_centimos FROM pedidos WHERE codigo > 'CB-1002'");
+    assert!(mesa.reembolsar(precio).ok);
+    rechazada(&mesa.escalar(precio), "reembolso_ya_emitido");
+}
+
+#[test]
+fn al_cliente_se_le_responde_una_sola_vez_por_decisión() {
+    let mesa = Mesa::con("talla");
+    mesa.consultar();
+    assert!(mesa.responder().ok);
+    rechazada(&mesa.responder(), "ya_respondido");
+    assert_eq!(
+        mesa.numero("SELECT COUNT(*) FROM eventos WHERE tipo = 'caso.respondido'"),
+        1
+    );
+}
+
+#[test]
+fn tras_la_decisión_de_una_persona_no_hay_segunda_escalada() {
+    let mesa = Mesa::con("importe_alto");
+    mesa.consultar();
+    assert!(mesa.escalar(11_900).ok);
+    assert!(mesa.responder().ok);
+    mesa.almacen
+        .escribir(|tx| {
+            jornada::aprobaciones::decidir(tx, 1, true, None)?;
+            jornada::siguiente(tx)
+        })
+        .expect("decidir y retomar");
+    mesa.consultar();
+    rechazada(&mesa.escalar(100), "ya_decidido");
+    assert!(mesa.responder().ok, "tras decidir toca escribir otra vez");
+    assert_eq!(mesa.numero("SELECT COUNT(*) FROM aprobaciones"), 1);
+    assert_eq!(mesa.numero("SELECT COUNT(*) FROM reembolsos"), 1);
 }
 
 #[test]

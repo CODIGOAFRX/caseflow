@@ -20,7 +20,7 @@ use crate::casos::estado;
 use crate::error::{Error, Resultado};
 use crate::eventos::{self, Tipo};
 /// Lo que la jornada necesita para pasar un caso a una persona por su cuenta.
-pub use atencion::{datos_de_escalado, pasar_a_persona};
+pub use atencion::{datos_de_escalado, pasar_a_persona, ya_decidido};
 pub use catalogo::Herramienta;
 
 pub const MAXIMO_LLAMADAS: u32 = 16;

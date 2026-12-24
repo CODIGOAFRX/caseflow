@@ -80,17 +80,21 @@ impl Herramienta {
             }
             Self::ConsultarPolitica => "Texto de una política de la tienda.",
             Self::ConsultarStock => "Tallas y unidades disponibles de un producto.",
-            Self::CrearDevolucion => "Registra la devolución de una prenda del pedido.",
+            Self::CrearDevolucion => {
+                "Registra la devolución de una prenda del pedido. «defecto» sólo si llegó rota o mal."
+            }
             Self::CambiarTalla => "Cambia la talla de una prenda y reserva la unidad nueva.",
             Self::ReenviarPedido => "Reenvía un pedido perdido o parado desde hace 7 días o más.",
             Self::CambiarDireccion => {
                 "Cambia la dirección de un pedido que aún está en preparación."
             }
-            Self::EmitirReembolso => "Devuelve dinero del pedido. Importe en céntimos.",
+            Self::EmitirReembolso => {
+                "Devuelve dinero: sólo un cobro duplicado o una prenda ya registrada como defectuosa. Importe en céntimos."
+            }
             Self::EscalarAPersona => {
                 "Pasa el caso a una persona del equipo, con propuesta de reembolso si procede."
             }
-            Self::ResponderCliente => "Envía la respuesta al cliente, en su idioma.",
+            Self::ResponderCliente => "Envía la respuesta al cliente, en su idioma. Una sola vez.",
             Self::CerrarCaso => "Cierra el caso. Antes hay que haber respondido al cliente.",
         }
     }
@@ -108,7 +112,12 @@ impl Herramienta {
             Self::ConsultarStock => json!({ "producto": {
                 "type": "string", "description": "Referencia sin talla, p. ej. CB-JER-01"
             } }),
-            Self::CrearDevolucion => json!({ "pedido": pedido, "sku": texto, "motivo": texto }),
+            Self::CrearDevolucion => json!({
+                "pedido": pedido,
+                "sku": texto,
+                "motivo": { "type": "string", "enum": ["talla", "gusto", "defecto"] },
+                "detalle": { "type": "string", "description": "Qué dice el cliente, en una frase corta" }
+            }),
             Self::CambiarTalla => json!({ "pedido": pedido, "sku": texto, "talla": texto }),
             Self::ReenviarPedido => json!({ "pedido": pedido, "motivo": texto }),
             Self::CambiarDireccion => json!({ "pedido": pedido, "direccion": texto }),
