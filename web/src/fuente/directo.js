@@ -41,6 +41,7 @@ export const fuente = {
   parar: () => mandar('/jornada/parar'),
   seguir: () => mandar('/jornada/seguir'),
   decidir: (id, decision) => mandar(`/aprobaciones/${id}`, { decision }),
+  reintentar: (id) => mandar(`/casos/${id}/reintentar`),
   detalle: (id) => pedir(`/casos/${id}`),
   tabla: (n) => pedir(`/tablas/${n}`),
   reiniciar: () => mandar('/reiniciar'),

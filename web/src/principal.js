@@ -21,6 +21,8 @@ const estrecho = matchMedia('(max-width: 860px)');
 const aviso = $('#aviso');
 let relojAviso;
 function avisar(texto) {
+  // Un diálogo abierto tapa todo lo demás: el aviso tiene que salir dentro.
+  (document.querySelector('dialog[open]') ?? $('main')).append(aviso);
   aviso.textContent = texto;
   aviso.hidden = false;
   clearTimeout(relojAviso);
@@ -39,7 +41,7 @@ const estado = crearEstado((evento) => {
   if (evento?.datos.cambios?.length) tablas.refrescar();
 });
 
-const panel = crearPanelCasos($('#casos'), { estado, fuente, avisar });
+const panel = crearPanelCasos($('#casos'), { estado, fuente, avisar, recargar: () => cargar() });
 const tablas = crearTablas($('#tablas'), { fuente, avisar });
 const globo = $('#globo');
 const director = crearDirector({
@@ -57,7 +59,7 @@ const motor = crearMotor($('#motor'), { fuente, avisar, refrescar: refrescarMoto
 let conectado = true, grabacion = null;
 async function refrescarMotor() {
   if (fuente.modo !== 'directo') return;
-  try { const f = await fuente.estado(); motor.pintar(f.motor, f.ajustes); pintarVacio(f.motor); } catch { motor.pintar({ estado: 'error' }); }
+  try { const f = await fuente.estado(); motor.pintar(f.motor, f.ajustes); pintarVacio(f.motor); if (!f.jornada && estado.jornada && !director.atrasados) cargar(f); } catch { motor.pintar({ estado: 'error' }); }
 }
 
 const caos = crearCaos($('#caos'), {
@@ -68,7 +70,7 @@ const caos = crearCaos($('#caos'), {
       const { grabacion: g, empezar } = await fuente.reproducir(jornada.archivo);
       grabacion = g;
       estado.cargar({});
-      director.restaurar(0);
+      director.restaurar();
       empezar();
     } catch (e) { avisar(e.message); }
   },
@@ -77,6 +79,10 @@ const botonCaos = $('#abrir-caos');
 botonCaos.prepend(icono('rayo'));
 botonCaos.addEventListener('click', () => { sonido.despertar(); caos.abrir(); });
 addEventListener('pointerdown', () => sonido.despertar(), { once: true });
+// El navegador para las animaciones en una pestaña oculta: al volver se enseña el presente, no lo atrasado.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && director.atrasados > 4) director.ponerseAlDia(); });
+// El pie se repinta con cada evento y el botón que abrió el diálogo ya no es el mismo.
+$('#tablas').addEventListener('close', () => $('#pie [data-accion=tabla]')?.focus());
 
 function pintarVacio(m) {
   const sin = m?.estado === 'sin_sesion';
@@ -99,16 +105,18 @@ function pintarPie() {
   else if (!j) trozos.push(h('p', null, 'Oficina abierta el 24 de diciembre de 2026, para una entrevista.'));
 
   const botones = [];
-  const accion = (texto, ic, hacer, extra) => h('button.discreto', { type: 'button', onclick: async () => { try { await hacer(); } catch (e) { avisar(e.message); } pintarPie(); }, ...extra }, icono(ic), h('span', null, texto));
-  if (j?.estado === 'en_marcha') botones.push(accion('Pausar', 'pausa', async () => { await fuente.parar(); if (grabacion) { j.estado = 'parada'; j.motivo = 'La grabación está parada.'; } }));
-  if (j?.estado === 'parada') botones.push(accion('Seguir', 'seguir', async () => { await fuente.seguir(); j.estado = 'en_marcha'; }));
+  const accion = (texto, ic, hacer, extra) => h('button.discreto', { type: 'button', dataset: { accion: ic }, onclick: async (e) => { e.currentTarget.disabled = true; try { await hacer(); } catch (error) { avisar(error.message); } pintarPie(); }, ...extra }, icono(ic), h('span', null, texto));
+  // Con el servidor ya terminado no hay nada que pausar, aunque la escena siga contándolo.
+  if (j?.estado === 'en_marcha' && !(servidorTermino && !grabacion)) botones.push(accion('Pausar', 'pausa', async () => { await fuente.parar(); if (grabacion) { j.estado = 'parada'; j.motivo = 'La grabación está parada.'; } }));
+  if (j?.estado === 'parada') botones.push(accion('Seguir', 'seguir', async () => { await fuente.seguir(); if (grabacion) j.estado = 'en_marcha'; }));
   if (grabacion && j) botones.push(...[1, 2, 4].map((v) => h('button.discreto', { type: 'button', 'aria-pressed': String(v === ritmo), 'aria-label': `Velocidad ${v}`, onclick: () => { ritmo = v; fuente.acelerar(v); pintarPie(); } }, `×${v}`)));
   if (fuente.modo === 'directo') botones.push(accion('Base de datos', 'tabla', () => tablas.abrir()));
   botones.push(accion(sonido.activo ? 'Con sonido' : 'Sin sonido', sonido.activo ? 'sonido' : 'silencio', () => sonido.alternar(), { 'aria-pressed': String(sonido.activo) }));
   if (fuente.modo === 'directo' && casos.length && j?.estado !== 'en_marcha') {
     botones.push(accion(borrando ? 'Pulsa otra vez para borrarlo todo' : 'Empezar de cero', 'atras', async () => {
-      if (!borrando) { borrando = setTimeout(() => { borrando = 0; pintarPie(); }, 4000); return; }
-      clearTimeout(borrando);
+      // Una segunda pulsación demasiado rápida es un doble clic, no una confirmación.
+      if (Date.now() - borrando < 600) return;
+      if (!borrando) { borrando = Date.now(); setTimeout(() => { borrando = 0; pintarPie(); }, 4000); return; }
       borrando = 0;
       await fuente.reiniciar();
       await cargar();
@@ -120,7 +128,7 @@ function pintarPie() {
   pie.replaceChildren(h('div.pie-texto', null, trozos, grabacion && h('p.nota-grabacion', null, `Grabación real del ${new Date(grabacion.creada).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}, con ${grabacion.modelo}.`)), h('div.botones', null, botones));
   if (enfocado >= 0) pie.querySelectorAll('button')[enfocado]?.focus();
 }
-let ritmo = 1, borrando = 0;
+let ritmo = 1, borrando = 0, servidorTermino = false;
 
 const voz = $('#voz');
 function anunciar(e) {
@@ -129,10 +137,10 @@ function anunciar(e) {
   if (frase) voz.textContent = `Caso ${c.numero}, ${c.cliente.nombre}: ${frase}.`;
 }
 
-async function cargar() {
-  const foto = await fuente.estado();
-  estado.cargar(foto);
-  director.restaurar(foto.casos.filter((c) => c.estado === 'pendiente').length);
+async function cargar(foto) {
+  if (fuente.modo !== 'directo') return;
+  estado.cargar(foto ?? await fuente.estado());
+  director.restaurar();
 }
 
 const cabeza = new Vector3();
@@ -168,11 +176,15 @@ requestAnimationFrame(fotograma);
 
 try {
   const foto = await fuente.abrir({
-    alEvento: director.recibir,
+    alEvento(e) {
+      if (e.tipo.startsWith('jornada.')) servidorTermino = e.tipo === 'jornada.terminada';
+      director.recibir(e);
+    },
     alConectar(si) { if (si !== conectado) { conectado = si; if (si) aviso.hidden = true; else avisar('Se ha cortado la conexión con el servidor. Se reintenta sola.'); } if (si) refrescarMotor(); },
   });
   estado.cargar(foto);
-  director.restaurar(foto.casos.filter((c) => c.estado === 'pendiente').length);
+  servidorTermino = foto.jornada?.estado === 'terminada';
+  director.restaurar();
   motor.pintar(foto.motor, foto.ajustes);
   pintarVacio(foto.motor);
   if (fuente.modo === 'directo') setInterval(refrescarMotor, 6000);

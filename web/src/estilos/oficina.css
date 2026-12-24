@@ -29,7 +29,7 @@
 @keyframes puntos { to { width: 1.1em; } }
 
 .panel { position: fixed; z-index: 2; top: 80px; right: 24px; bottom: 24px; width: 360px; border-radius: var(--radio-grande); background: var(--papel); box-shadow: var(--sombra); overflow: hidden; }
-.panel:focus { outline: none; }
+.panel:focus, .panel-cabeza h1:focus { outline: none; }
 .vista-lista, .ficha { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
 .panel-cabeza { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: baseline; padding: 20px 20px 14px; background: var(--papel); }
 .panel h1 { font-size: 1.375rem; }
@@ -69,6 +69,9 @@
 .firma .boton { flex: 1; }
 .firma .boton:not(.principal) { background: #fff; }
 .firma .nota { margin-top: 8px; font-weight: 600; }
+.mas-firmas { margin: -2px 24px 14px; font-size: .9375rem; font-weight: 600; color: var(--ambar-tinta); }
+.fallo { display: grid; justify-items: start; gap: 10px; margin-top: 10px; padding: 14px 16px; border-radius: 12px; background: #fbe9e5; color: #7d2415; }
+.fallo .boton { background: #fff; }
 @keyframes aparecer { from { opacity: 0; translate: 0 -8px; } }
 
 .ficha { padding: 12px 20px 28px; }
@@ -105,6 +108,7 @@
 .discreto[aria-pressed=true]:not(:has(svg)) { background: #fff; }
 
 .voz { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cajon .aviso { position: sticky; z-index: 3; bottom: 12px; left: auto; translate: none; width: auto; max-width: none; margin: 0 24px 12px; }
 .aviso { position: fixed; z-index: 30; left: 50%; bottom: 84px; translate: -50% 0; width: max-content; max-width: min(520px, calc(100vw - 32px)); padding: 13px 18px; border-radius: 12px; background: #96301f; color: #fff; font-weight: 550; box-shadow: var(--sombra); }
 
 .cajon { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: 20px; background: var(--papel); color: inherit; box-shadow: 0 40px 80px -30px rgb(18 44 56 / .6); overscroll-behavior: contain; }

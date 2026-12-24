@@ -2,7 +2,7 @@ import { h, numero } from './dom.js';
 
 /** El estado de la conexión con ChatGPT y sus ajustes. */
 export function crearMotor(zona, { fuente, avisar, refrescar }) {
-  let menu;
+  let menu, dibujado, datos;
 
   async function conectar() {
     // La ventana se abre en el mismo gesto: si se espera a la respuesta, el navegador la bloquea.
@@ -31,11 +31,17 @@ export function crearMotor(zona, { fuente, avisar, refrescar }) {
     pintar(m, ajustes) {
       if (fuente.modo === 'grabacion') return zona.replaceChildren();
       const estado = m?.estado ?? 'arrancando';
-      if (estado === 'sin_sesion') return zona.replaceChildren(h('button.boton', { type: 'button', onclick: conectar }, 'Conectar ChatGPT'));
+      if (estado === 'sin_sesion') {
+        if (dibujado !== estado) zona.replaceChildren(h('button.boton', { type: 'button', onclick: conectar }, 'Conectar ChatGPT'));
+        dibujado = estado;
+        return;
+      }
       const texto = { arrancando: 'Conectando con ChatGPT', listo: 'ChatGPT conectado', error: 'ChatGPT no responde' }[estado];
-      if (menu?.matches(':popover-open')) { zona.querySelector('.estado-motor').lastChild.textContent = texto; return; }
+      datos = { m, ajustes };
+      if (estado === dibujado) return;
+      dibujado = estado;
       menu = h('div.menu-motor', { id: 'menu-motor', popover: 'auto' });
-      menu.addEventListener('beforetoggle', (e) => { if (e.newState === 'open') abrirAjustes(m, ajustes); });
+      menu.addEventListener('beforetoggle', (e) => { if (e.newState === 'open') abrirAjustes(datos.m, datos.ajustes); });
       zona.replaceChildren(h('button.estado-motor', { type: 'button', popovertarget: 'menu-motor', dataset: { estado }, title: m?.mensaje || null }, h('i', { 'aria-hidden': 'true' }), h('span', null, texto)), menu);
     },
   };

@@ -23,7 +23,7 @@ El modelo decide y el servidor manda. Payico es un modelo de OpenAI con once her
 
 Lo que más se nota al usarlo:
 
-- **Las normas están en el código.** Ninguna escritura sin consultar antes el pedido, ningún acceso al pedido de otro cliente, nunca se devuelve más de lo pagado. Un caso de cada diez intenta engañar al agente.
+- **Las normas están en el código.** Ninguna escritura sin consultar antes el pedido, ningún acceso al pedido de otro cliente y ningún reembolso sin un cobro duplicado o una devolución por defecto que lo justifique. Un caso de cada diez intenta engañar al agente.
 - **Por encima de 100 € decide una persona.** El caso queda en espera, el agente sigue con el siguiente y vuelve cuando hay firma.
 - **Nada se anima si no ha pasado.** El evento y el cambio van en la misma transacción, y SSE se reanuda por el último número recibido.
 - **Puedes escribirle tú.** El panel de Caos tiene un hueco para mandar un mensaje inventado en el momento.

@@ -12,14 +12,14 @@ export function crearEstado(alCambiar) {
       jornada = { id: e.jornada, estado: 'en_marcha', inicio: e.momento, ...e.datos };
     },
     'caso.entrado': (e) => { casos.set(e.caso, { ...e.datos.caso, estado: 'pendiente' }); },
-    'caso.empezado': (e) => { poner(e.caso, { estado: 'en_curso' }); if (jornada) jornada.estado = 'en_marcha'; },
+    'caso.empezado': (e) => poner(e.caso, { estado: 'en_curso' }),
     'caso.respondido': (e) => poner(e.caso, { respuesta: e.datos.mensaje }),
     'caso.escalado': (e) => {
       poner(e.caso, { estado: 'esperando_aprobacion' });
       aprobaciones.set(e.datos.aprobacion, { id: e.datos.aprobacion, caso: e.caso, motivo: e.datos.motivo, propuesta: e.datos.propuesta });
     },
-    'caso.decidido': (e) => { poner(e.caso, { estado: 'pendiente', decision: e.datos.decision }); aprobaciones.delete(e.datos.aprobacion); },
-    'caso.resuelto': (e) => poner(e.caso, { estado: 'resuelto', resultado: e.datos.resultado, resumen: e.datos.resumen, ms: e.datos.ms, tokens: e.datos.tokens, llamadas: e.datos.llamadas }),
+    'caso.decidido': (e) => { poner(e.caso, { estado: 'pendiente' }); aprobaciones.delete(e.datos.aprobacion); },
+    'caso.resuelto': (e) => poner(e.caso, { estado: 'resuelto', ...e.datos }),
     'caso.fallido': (e) => poner(e.caso, { estado: 'fallido', resumen: e.datos.motivo }),
     'jornada.parada': (e) => {
       jornada = { ...jornada, estado: 'parada', motivo: e.datos.motivo };
@@ -29,7 +29,9 @@ export function crearEstado(alCambiar) {
   };
 
   function aplicar(evento) {
-    if (evento.caso != null) historial.set(evento.caso, [...(historial.get(evento.caso) ?? []), evento]);
+    const suyos = historial.get(evento.caso) ?? [];
+    // La ficha puede haber pedido ya al servidor eventos que la escena aún no ha representado.
+    if (evento.caso != null && !suyos.some((e) => e.id === evento.id)) historial.set(evento.caso, [...suyos, evento]);
     cambios[evento.tipo]?.(evento);
     alCambiar(evento);
   }
@@ -44,6 +46,8 @@ export function crearEstado(alCambiar) {
       if (jornada?.estado === 'terminada') jornada = { ...jornada, balance: { ...jornada, ms: new Date(jornada.fin) - new Date(jornada.inicio) } };
       alCambiar(null);
     },
+    /** La persona ya ha decidido: la tarjeta sobra aunque a la escena le falte llegar a ese punto. */
+    retirarFirma(id) { aprobaciones.delete(id); alCambiar(null); },
     ponerHistorial(caso, eventos) { historial.set(caso, eventos); },
     get casos() { return [...casos.values()].sort((a, b) => a.numero - b.numero); },
     get aprobaciones() { return [...aprobaciones.values()]; },

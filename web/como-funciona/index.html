@@ -104,7 +104,7 @@ COMMIT;</code></pre>
     <div class="texto">
       <h2>A partir de 100 €, pregunta</h2>
       <p>El servidor no deja que el agente devuelva solo más de 100 €. Payico deja el papel en la mesa de firmas y sigue con el siguiente caso: no se queda esperando.</p>
-      <p>Cuando alguien aprueba o rechaza, el servidor ejecuta el reembolso con esa firma y devuelve el caso a la cola. Payico vuelve, escribe al cliente con la decisión tomada y lo cierra.</p>
+      <p>Si alguien aprueba, el servidor hace el reembolso con esa firma. Si alguien rechaza, no se mueve un céntimo. En los dos casos Payico vuelve, le cuenta al cliente lo decidido y cierra.</p>
     </div>
   </section>
 
@@ -127,7 +127,7 @@ data: { "tipo": "caso.resuelto", "caso": 6,
   <dl class="piezas">
     <div><dt>Navegador</dt><dd>Dibuja la oficina con Three.js y JavaScript sin framework. No decide nada: recibe eventos y los representa en orden.</dd></div>
     <div><dt>Servidor</dt><dd>Rust con axum y tokio. Lleva la cola, aplica las normas, guarda y reparte los eventos. Es el único que escribe en la base de datos.</dd></div>
-    <div><dt>Base de datos</dt><dd>SQLite en un archivo. Guarda la tienda, los casos, las operaciones y un registro de eventos al que sólo se añade.</dd></div>
+    <div><dt>Base de datos</dt><dd>SQLite en un archivo. Guarda la tienda, los casos, las operaciones y un registro de eventos en el que se escribe y no se corrige.</dd></div>
     <div><dt>Agente</dt><dd>Codex app-server, de OpenAI, con la cuenta de ChatGPT de quien lo ejecuta. Se habla con él por la entrada y la salida estándar, una línea de JSON por mensaje.</dd></div>
   </dl>
 </section>
@@ -142,10 +142,10 @@ data: { "tipo": "caso.resuelto", "caso": 6,
   <h2>Las decisiones, y lo que descarté</h2>
   <div class="decisiones">
     <article><h3>Codex app-server en vez de la API de pago</h3><p>Quería conectar mi agente de ChatGPT de verdad. Un GPT personalizado no se puede llamar desde fuera, y los agentes de empresa se pueden lanzar, pero su API no devuelve la respuesta. App-server sí: usa mi sesión y deja definir herramientas propias.</p></article>
-    <article><h3>Herramientas de negocio en vez de acceso a la base</h3><p>«Emite un reembolso de 30 €» se puede validar, limitar y deshacer. «Ejecuta este SQL», no. Once verbos concretos también gastan menos tokens que explicar un esquema entero.</p></article>
+    <article><h3>Herramientas de negocio en vez de acceso a la base</h3><p>«Emite un reembolso de 30 €» se puede validar, limitar y apuntar con nombre y motivo. «Ejecuta este SQL», no. Once verbos concretos también gastan menos tokens que explicar un esquema entero.</p></article>
     <article><h3>SQLite en vez de PostgreSQL</h3><p>Hay un único proceso que escribe y la demo tiene que arrancar sin instalar nada. Con varios servidores o varios agentes a la vez, cambiaría a PostgreSQL, y el resto del diseño se quedaría igual.</p></article>
     <article><h3>SSE en vez de WebSocket</h3><p>Los eventos van en un solo sentido, y SSE trae de serie la reconexión con el último número recibido. Las órdenes van por HTTP normal.</p></article>
-    <article><h3>Un agente en vez de cinco</h3><p>Un caso de tienda son cinco u ocho pasos seguidos, cada uno depende del anterior. Repartirlo entre agentes añadiría coste y malentendidos. La cola ya permite poner más Payicos, uno por caso.</p></article>
+    <article><h3>Un agente en vez de cinco</h3><p>Un caso de tienda son cinco u ocho pasos seguidos, cada uno depende del anterior. Repartirlo entre agentes añadiría coste y malentendidos. Si hiciera falta ir más rápido, pondría más Payicos en paralelo, uno por caso: habría que cambiar cómo se reparte la cola, no las herramientas.</p></article>
     <article><h3>Grabaciones reales en la web pública</h3><p>OpenAI permite usar la sesión de ChatGPT en una aplicación local, no en una web abierta a otras personas. La versión pública reproduce jornadas verdaderas con sus tiempos y lo dice en pantalla.</p></article>
   </div>
 </section>
@@ -154,12 +154,12 @@ data: { "tipo": "caso.resuelto", "caso": 6,
   <h2>Preguntas difíciles</h2>
   <div class="preguntas">
     <details name="p"><summary>¿Cómo sé que la animación no está preparada?</summary><p>Abre la base de datos desde la oficina y mira cómo cambia una tabla. O escribe tú un mensaje en el panel de Caos: no hay guion posible para una frase que acabas de inventar.</p></details>
-    <details name="p"><summary>¿Y si un cliente intenta manipular al agente?</summary><p>Uno de los diez casos lo intenta. El modelo suele darse cuenta, pero la seguridad no depende de eso: cada caso está atado a su pedido, el importe está limitado a lo pagado y por encima de 100 € hace falta una firma. Aunque lo convencieran, el servidor diría que no.</p></details>
-    <details name="p"><summary>¿Qué pasa si el modelo se cae a mitad de un caso?</summary><p>El servidor relanza el proceso y repite el caso una vez, con una conversación nueva. Lo que ya estaba hecho sigue en la base de datos, y las normas impiden hacerlo dos veces. Si vuelve a fallar, el caso queda marcado como sin resolver, con el motivo.</p></details>
+    <details name="p"><summary>¿Y si un cliente intenta manipular al agente?</summary><p>Uno de los diez casos lo intenta. El modelo suele darse cuenta, pero la seguridad no depende de eso. El servidor sólo deja reembolsar si hay un cobro duplicado o una devolución por defecto registrada, nunca más de lo pagado, y por encima de 100 € hace falta una firma. ¿Podrían convencerlo de que una prenda buena llegó rota? Sí, como a una persona. Pero el daño máximo es el precio de esa prenda, y queda apuntado.</p></details>
+    <details name="p"><summary>¿Qué pasa si el modelo se cae a mitad de un caso?</summary><p>El servidor relanza el proceso y repite el caso una vez, con una conversación nueva. Lo que ya estaba hecho sigue en la base de datos, y las normas impiden pagar dos veces o mandar dos correos. Si vuelve a fallar, el caso queda como sin resolver, con el motivo y un botón para intentarlo otra vez.</p></details>
     <details name="p"><summary>¿Y si no cierra el caso?</summary><p>Se le recuerda una vez. Si sigue sin cerrarlo, pasa a una persona. También hay un tope de tiempo y de operaciones por caso, para que nunca se quede dando vueltas.</p></details>
     <details name="p"><summary>¿Qué cambiarías para llevarlo a producción?</summary><p>API de OpenAI con clave propia, PostgreSQL, varios trabajadores leyendo de la cola, permisos por persona en las firmas y una batería de casos de evaluación que se pase con cada cambio de modelo o de instrucciones. Las herramientas, las normas y los eventos se quedarían como están.</p></details>
     <details name="p"><summary>¿Cómo medirías si lo hace bien?</summary><p>Porcentaje de casos resueltos sin persona, rechazos del servidor por caso, tiempo y tokens por tipo de caso, y una muestra revisada a mano de respuestas. Casi todo sale ya del registro de eventos.</p></details>
-    <details name="p"><summary>¿Por qué se ven tan pocos tokens?</summary><p>Porque cada caso empieza de cero, el agente sólo carga las herramientas de la tienda y las respuestas del servidor llevan los campos necesarios y ninguno más.</p></details>
+    <details name="p"><summary>¿Cuánto gasta?</summary><p>En las jornadas grabadas, unos 12.000 tokens por caso. Casi todo es el contexto que se vuelve a leer en cada paso: las instrucciones, las once herramientas y lo consultado. Por eso cada caso empieza de cero y las respuestas del servidor llevan sólo los campos necesarios. Lo siguiente que haría es agrupar las dos primeras consultas en una.</p></details>
   </div>
 </section>
 

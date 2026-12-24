@@ -10,7 +10,7 @@ export function crearCaos(dialogo, { fuente, avisar, alSoltar }) {
   const total = () => Object.values(cantidades).reduce((a, b) => a + b, 0);
   const soltar = h('button.boton.fuerte', { type: 'submit' });
   const cuadricula = h('div.tipos'), chips = h('div.idiomas', { role: 'group', 'aria-label': 'Idiomas de los clientes' });
-  const propio = h('textarea', { id: 'caso-propio', name: 'mensaje', autocomplete: 'off', rows: '2', maxlength: '800', placeholder: 'Hola, el abrigo me llegó con un botón menos…' });
+  const propio = h('textarea', { id: 'caso-propio', name: 'mensaje', autocomplete: 'off', rows: '2', maxlength: '800', placeholder: 'Hola, me ha llegado el abrigo con un botón menos y es para un regalo…' });
 
   function pintar() {
     const lleno = total() >= MAXIMO;
@@ -54,7 +54,7 @@ export function crearCaos(dialogo, { fuente, avisar, alSoltar }) {
         h('div.repartos', { role: 'group', 'aria-label': 'Repartos preparados' }, Object.entries(repartos).map(([n, f]) => h('button.chip', { type: 'button', onclick: () => { cantidades = f(); pintar(); } }, n))),
         cuadricula, h('h2', null, 'Escriben en'), chips, h('footer', null, soltar)),
       h('form.propio', { onsubmit: (e) => { e.preventDefault(); lanzar(async () => { await fuente.casoPropio({ mensaje: propio.value.trim() }); propio.value = ''; }, enviarPropio); } },
-        h('label', { for: 'caso-propio' }, 'O escríbele tú como si fueras un cliente'), propio, enviarPropio));
+        h('label', { for: 'caso-propio' }, 'O escríbele tú como si fueras un cliente. Nombra la prenda y se le crea ese pedido.'), propio, enviarPropio));
     propio.required = true;
     propio.minLength = 10;
   }

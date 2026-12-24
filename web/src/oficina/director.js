@@ -12,15 +12,19 @@ const GESTO = {
  * Convierte eventos en movimiento. Los eventos llegan ya ocurridos y guardados; aquí hacen cola y se
  * representan de uno en uno. La interfaz se entera de cada uno cuando se ve, por eso el tic verde y la
  * campana coinciden. Si se acumula trabajo, Payico aprieta el paso; nunca se inventa nada para rellenar.
+ * Lo que hace la persona (soltar casos, firmar, pausar) se ve en la interfaz al momento, sin esperar a la escena.
  */
+const AL_MOMENTO = new Set(['jornada.iniciada', 'caso.entrado', 'caso.decidido', 'jornada.parada']);
+
 export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
   const { payico, muebles, escena } = oficina;
   const sobres = crearSobres(escena, muebles);
   const cola = [];
   const esperas = new Set();
+  const adelantados = new WeakSet();
   let zona = 'correo', caminata = null, ocupado = false, generacion = 0, campanada = 0, sellado = 0, reposo = 0;
 
-  const prisa = () => (cola.length > 14 ? 3.2 : cola.length > 6 ? 1.9 : 1);
+  const prisa = () => (cola.length > 14 ? 3.4 : cola.length > 6 ? 2.2 : cola.length > 2 ? 1.45 : 1);
   const esperar = (segundos) => new Promise((resolver) => esperas.add({ quedan: segundos, resolver }));
 
   function colocar(nombre) {
@@ -116,10 +120,7 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
       await esperar(1.5);
       await descansar();
     },
-    async 'jornada.parada'() {
-      sobres.ponerSinAnimar(aplicar.casos.filter((c) => c.estado === 'pendiente').length);
-      await descansar();
-    },
+    'jornada.parada': descansar,
   };
 
   async function descansar() {
@@ -141,10 +142,27 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
       // El caso que se cierra cambia de color cuando suena la campana, no cuando arranca hacia ella.
       if (evento.tipo === 'caso.resuelto' && !reducido()) await ir('campana');
       if (mia !== generacion) break;
-      aplicar(evento);
+      if (!adelantados.delete(evento)) aplicar(evento);
       await escenas[evento.tipo]?.(evento, aplicar.casoDe(evento) ?? caso);
     }
     if (mia === generacion) ocupado = false;
+  }
+
+  /** Aplica de golpe lo que quede por representar y deja la oficina como corresponde. */
+  function ponerseAlDia() {
+    const pendientes = cola.splice(0);
+    generacion++;
+    ocupado = false;
+    caminata = null;
+    esperas.clear();
+    for (const e of pendientes) if (!adelantados.delete(e)) aplicar(e);
+    payico.andar(false);
+    payico.llevarPapel(false);
+    colocar('correo');
+    payico.postura('teclear');
+    reposo = 3;
+    sobres.ponerSinAnimar(aplicar.casos.filter((c) => c.estado === 'pendiente').length);
+    decir(null);
   }
 
   colocar('correo');
@@ -152,22 +170,16 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
   reposo = 3;
 
   return {
-    recibir(evento) { cola.push(evento); representar(); },
-    /** Deja la oficina como está en la base de datos, sin animar lo que ya pasó. */
-    restaurar(pendientes) {
-      generacion++;
-      ocupado = false;
-      cola.length = 0;
-      caminata = null;
-      esperas.clear();
-      payico.andar(false);
-      payico.llevarPapel(false);
-      colocar('correo');
-      payico.postura('teclear');
-      reposo = 3;
-      sobres.ponerSinAnimar(pendientes);
-      decir(null);
+    recibir(evento) {
+      if (evento.tipo === 'jornada.parada' || (evento.tipo === 'jornada.iniciada' && aplicar.jornada?.id !== evento.jornada)) ponerseAlDia();
+      // Una firma no puede adelantar a la escalada que la pidió.
+      if (AL_MOMENTO.has(evento.tipo) && !cola.some((e) => e.caso != null && e.caso === evento.caso)) { aplicar(evento); adelantados.add(evento); }
+      cola.push(evento);
+      representar();
     },
+    ponerseAlDia,
+    /** Olvida lo que quedara por representar: la foto que se acaba de cargar ya lo incluye. */
+    restaurar() { cola.length = 0; ponerseAlDia(); },
     get atrasados() { return cola.length; },
     actualizar(dt) {
       const paso = dt * prisa();
@@ -221,7 +233,7 @@ const FRASES = {
   cambiar_talla: (a) => `Apartando la talla ${a.talla}`,
   reenviar_pedido: (a) => `Volviendo a enviar ${a.pedido}`,
   cambiar_direccion: () => 'Cambiando la dirección',
-  emitir_reembolso: (a) => `Reembolsando ${euros(a.importe_centimos)}`,
+  emitir_reembolso: (a) => `Pidiendo reembolsar ${euros(a.importe_centimos)}`,
   escalar_a_persona: () => 'Voy a preguntar',
   responder_cliente: () => 'Escribiendo al cliente',
   cerrar_caso: () => 'Cerrando el caso',
