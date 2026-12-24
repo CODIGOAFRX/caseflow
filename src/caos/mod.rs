@@ -4,6 +4,7 @@ mod azar;
 mod escenario;
 mod mensajes;
 mod personas;
+mod prendas;
 
 use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -223,7 +224,7 @@ pub fn generar(con: &Connection, jornada: i64, plan: &Plan) -> Resultado<Vec<i64
     for &(tipo, idioma) in &plan.casos {
         let gente = personas::de_idioma(idioma);
         let nombre = nombre_libre(&mut azar, gente, &mut nombres_usados);
-        let escena = escenario::preparar(con, &mut azar, Some(tipo), idioma, gente, nombre)?;
+        let escena = escenario::preparar(con, &mut azar, Some(tipo), idioma, gente, nombre, None)?;
         let plantillas = mensajes::de_idioma(idioma)?;
         let variantes = plantillas
             .get(tipo.clave())
@@ -284,7 +285,8 @@ pub fn escrito_a_mano(
     let mut azar = Azar::nuevo(semilla_nueva());
     let gente = personas::de_idioma("es");
     let nombre = gente.nombres[azar.indice(gente.nombres.len())];
-    let escena = escenario::preparar(con, &mut azar, tipo, "es", gente, nombre)?;
+    let prenda = prendas::mencionada(mensaje);
+    let escena = escenario::preparar(con, &mut azar, tipo, "es", gente, nombre, prenda)?;
     let primera_linea = mensaje.lines().next().unwrap_or_default();
     let mut asunto: String = primera_linea.chars().take(60).collect();
     if asunto.len() < primera_linea.len() {

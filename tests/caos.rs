@@ -94,3 +94,48 @@ fn las_tandas_tienen_límites_y_los_nombres_se_comprueban() {
         20
     );
 }
+
+/// Referencia de la prenda del pedido que se crea para un mensaje escrito a mano.
+fn prenda_de(mensaje: &str) -> String {
+    let almacen = Almacen::en_memoria().expect("base");
+    let ajustes = Ajustes {
+        modelo: None,
+        esfuerzo: "low".into(),
+    };
+    almacen
+        .escribir(|tx| {
+            let id = caseflow::jornada::poner_en_marcha(tx, 1, "prueba", &ajustes)?;
+            let caso = caos::escrito_a_mano(tx, id, mensaje, None)?;
+            let sql = "SELECT p.referencia FROM casos c JOIN lineas l ON l.pedido = c.pedido
+                       JOIN productos p ON p.sku = l.sku WHERE c.id = ?1";
+            Ok(tx.query_row(sql, [caso], |f| f.get(0))?)
+        })
+        .expect("caso")
+}
+
+#[test]
+fn el_pedido_de_un_caso_escrito_a_mano_lleva_la_prenda_que_se_menciona() {
+    for (mensaje, referencia) in [
+        ("El ABRIGO me queda enorme", "CB-ABR-02"),
+        ("Las botas han llegado rotas", "CB-BOT-10"),
+        ("me habéis cobrado dos veces la camiseta", "CB-CTA-08"),
+        ("La camisa no me ha llegado", "CB-CAM-03"),
+        ("Quiero cambiar los pantalones", "CB-PAN-04"),
+        ("I'd like to return the sweatshirt", "CB-SUD-09"),
+        ("My jumper has a hole", "CB-JER-01"),
+        ("The T-shirt is too small", "CB-CTA-08"),
+        ("Ma veste est trop grande", "CB-CHA-07"),
+        ("La jupe est arrivée tachée", "CB-FAL-06"),
+        ("Il cappello è troppo stretto", "CB-GOR-12"),
+        ("L'abito non mi convince", "CB-VES-05"),
+        ("Meine Lederstiefel sind kaputt", "CB-BOT-10"),
+        ("Die Mütze hat ein Loch", "CB-GOR-12"),
+        ("La bufanda i les sabatilles: torno la bufanda", "CB-BUF-13"),
+        ("La dessuadora em va gran", "CB-SUD-09"),
+        ("O casaco chegou descosido", "CB-ABR-02"),
+        ("Onde estão as sapatilhas?", "CB-ZAP-11"),
+        ("La parka, no el jersey", "CB-PAR-14"),
+    ] {
+        assert_eq!(prenda_de(mensaje), referencia, "{mensaje}");
+    }
+}

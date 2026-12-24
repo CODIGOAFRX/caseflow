@@ -102,6 +102,7 @@ fn elegir_prenda(
     tipo: Option<Tipo>,
     productos: &[Producto],
     azar: &mut Azar,
+    mencionada: Option<&str>,
 ) -> Option<(usize, String, Option<String>)> {
     let caro = |p: &Producto| p.precio > crate::herramientas::caja::LIMITE_DEL_AGENTE;
     let quiere = |stock: i64| match tipo {
@@ -122,7 +123,11 @@ fn elegir_prenda(
             }
         })
         .collect();
-    let indice = *candidatos.get(azar.indice(candidatos.len()))?;
+    // Si el mensaje nombra una prenda, manda ella, cueste lo que cueste.
+    let indice = match mencionada.and_then(|r| productos.iter().position(|p| p.referencia == r)) {
+        Some(indice) => indice,
+        None => *candidatos.get(azar.indice(candidatos.len()))?,
+    };
     let tallas = &productos[indice].tallas;
     let nueva = matches!(tipo, Some(Tipo::Cambio | Tipo::SinStock)).then(|| {
         let posibles: Vec<&String> = tallas
@@ -152,14 +157,16 @@ pub fn preparar(
     idioma: &str,
     gente: &Gente,
     nombre: &str,
+    mencionada: Option<&str>,
 ) -> Resultado<Escena> {
     let productos = catalogo(con)?;
-    let (indice, talla, talla_nueva) = elegir_prenda(tipo, &productos, azar).ok_or_else(|| {
-        Error::conflicto(
-            "sin_existencias",
-            "No quedan existencias para ese caso: reinicia la tienda",
-        )
-    })?;
+    let (indice, talla, talla_nueva) = elegir_prenda(tipo, &productos, azar, mencionada)
+        .ok_or_else(|| {
+            Error::conflicto(
+                "sin_existencias",
+                "No quedan existencias para ese caso: reinicia la tienda",
+            )
+        })?;
     let producto = &productos[indice];
     let lugar = &gente.lugares[azar.indice(gente.lugares.len())];
     let direccion = format!(
@@ -180,7 +187,7 @@ pub fn preparar(
     let usuario: String = nombre
         .to_lowercase()
         .chars()
-        .map(sin_acento)
+        .map(para_correo)
         .filter(|c| c.is_ascii_alphanumeric() || *c == '.')
         .collect();
     con.execute(
@@ -289,14 +296,17 @@ fn crear_pedido(
 }
 
 /// Para las direcciones de correo inventadas.
-fn sin_acento(c: char) -> char {
+fn para_correo(c: char) -> char {
+    if c == ' ' { '.' } else { sin_tilde(c) }
+}
+
+pub fn sin_tilde(c: char) -> char {
     match c {
-        ' ' => '.',
-        'á' | 'à' | 'â' | 'ã' => 'a',
-        'é' | 'è' | 'ê' => 'e',
-        'í' | 'ì' | 'î' => 'i',
-        'ó' | 'ò' | 'ô' | 'õ' => 'o',
-        'ú' | 'ù' | 'ü' => 'u',
+        'á' | 'à' | 'â' | 'ã' | 'ä' => 'a',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'í' | 'ì' | 'î' | 'ï' => 'i',
+        'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
+        'ú' | 'ù' | 'û' | 'ü' => 'u',
         'ñ' => 'n',
         'ç' => 'c',
         otro => otro,
