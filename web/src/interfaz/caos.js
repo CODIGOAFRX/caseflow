@@ -15,9 +15,9 @@ export function crearCaos(dialogo, { fuente, avisar, alSoltar }) {
   function pintar() {
     const lleno = total() >= MAXIMO;
     cuadricula.replaceChildren(...tipos.map((t) => {
-      const n = cantidades[t.id] ?? 0;
-      const cambiar = (d) => () => { cantidades[t.id] = n + d; pintar(); cuadricula.querySelector(`[data-tipo="${t.id}"] [data-paso="${d}"]:not(:disabled), [data-tipo="${t.id}"] button:not(:disabled)`)?.focus(); };
-      return h('div.tipo', { dataset: { tipo: t.id, activo: n ? 'si' : 'no' } }, h('div', null, h('b', null, t.nombre), h('p', null, t.descripcion)),
+      const n = cantidades[t.tipo] ?? 0;
+      const cambiar = (d) => () => { cantidades[t.tipo] = n + d; pintar(); cuadricula.querySelector(`[data-tipo="${t.tipo}"] [data-paso="${d}"]:not(:disabled), [data-tipo="${t.tipo}"] button:not(:disabled)`)?.focus(); };
+      return h('div.tipo', { dataset: { tipo: t.tipo, activo: n ? 'si' : 'no' } }, h('div', null, h('b', null, t.nombre), h('p', null, t.descripcion)),
         h('div.contador', null,
           h('button', { type: 'button', dataset: { paso: '-1' }, disabled: n === 0, 'aria-label': `Quitar uno: ${t.nombre}`, onclick: cambiar(-1) }, icono('menos')),
           h('output', { 'aria-label': `${t.nombre}: ${n}` }, String(n)),
@@ -35,7 +35,7 @@ export function crearCaos(dialogo, { fuente, avisar, alSoltar }) {
   }
 
   const repartos = {
-    'Uno de cada': () => Object.fromEntries(tipos.map((t) => [t.id, 1])),
+    'Uno de cada': () => Object.fromEntries(tipos.map((t) => [t.tipo, 1])),
     'Rebajas de enero': () => ({ talla: 3, cambio: 3, sin_stock: 2, cobro_doble: 1, fuera_de_plazo: 1 }),
     'Se ha perdido un camión': () => ({ perdido: 7, direccion: 2, importe_alto: 1 }),
     'Vaciar': () => ({}),

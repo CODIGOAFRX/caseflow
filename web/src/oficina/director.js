@@ -52,6 +52,7 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
       return esperar(0.13);
     },
     async 'caso.empezado'(e, caso) {
+      if (e.datos.intento > 1) return decir('Lo intento otra vez', null);
       await ir('bandeja');
       payico.postura('entregar');
       decir(`Caso ${caso.numero}: ${caso.cliente.nombre}`, 'Entrada');
@@ -77,7 +78,7 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
     },
     async 'herramienta.resultado'(e) {
       const { ok, resumen, herramienta } = e.datos;
-      decir(resumen, ok ? null : 'No permitido', ok ? 'bien' : 'mal');
+      decir(resumen, null, ok ? 'bien' : 'mal');
       if (!ok) { payico.postura('pensar'); sonar('no'); }
       await esperar(ok ? (herramienta === 'cerrar_caso' ? 0 : 0.6) : 1.3);
     },
@@ -115,7 +116,10 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
       await esperar(1.5);
       await descansar();
     },
-    async 'jornada.parada'() { await descansar(); },
+    async 'jornada.parada'() {
+      sobres.ponerSinAnimar(aplicar.casos.filter((c) => c.estado === 'pendiente').length);
+      await descansar();
+    },
   };
 
   async function descansar() {

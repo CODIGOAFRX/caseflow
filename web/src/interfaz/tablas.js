@@ -13,9 +13,8 @@ export function crearTablas(dialogo, { fuente, avisar }) {
     actual = nombre;
     pestanas.replaceChildren(...TABLAS.map((t) => h('button.chip', { type: 'button', 'aria-pressed': String(t === actual), onclick: () => ver(t) }, t)));
     try {
-      const r = await fuente.tabla(nombre), filas = Array.isArray(r) ? r : r.filas;
+      const { filas, columnas } = await fuente.tabla(nombre);
       if (!filas.length) return cuerpo.replaceChildren(h('p.nota', null, `Todavía no hay ${nombre}.`));
-      const columnas = Object.keys(filas[0]);
       cuerpo.replaceChildren(h('table', null, h('caption', null, plural(filas.length, 'fila', 'filas')), h('thead', null, h('tr', null, columnas.map((c) => h('th', { scope: 'col' }, c)))),
         h('tbody', null, filas.map((f) => h('tr', null, columnas.map((c) => h('td', { dataset: { numero: typeof f[c] === 'number' ? 'si' : 'no' } }, f[c] === null ? '' : typeof f[c] === 'object' ? JSON.stringify(f[c]) : String(f[c]))))))));
     } catch (e) { avisar(e.message); }

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4311 --strictPort",
     "build": "vite build",
-    "build:publica": "vite build --mode publica"
+    "build:publica": "vite build --mode publica",
+    "test": "node --test pruebas/*.test.js"
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "^5.3.1",

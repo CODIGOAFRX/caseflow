@@ -13,12 +13,12 @@ export function crearMotor(zona, { fuente, avisar, refrescar }) {
     } catch (e) { ventana?.close(); avisar(e.message); }
   }
 
-  const limite = (nombre, l) => l && h('div.limite', null, h('span', null, nombre), h('meter', { min: 0, max: 100, high: 80, value: l.usedPercent ?? l.usado, 'aria-label': nombre }), h('b', null, `${numero(l.usedPercent ?? l.usado)} %`));
+  const limite = (nombre, l) => l && h('div.limite', null, h('span', null, nombre), h('meter', { min: 0, max: 100, high: 80, value: l.usado, 'aria-label': nombre }), h('b', null, `${numero(l.usado)} %`));
 
   async function abrirAjustes(m, ajustes) {
     let modelos = [];
-    try { const r = await fuente.modelos(); modelos = r.modelos ?? r; } catch (e) { avisar(e.message); }
-    const modelo = h('select', { id: 'modelo' }, modelos.map((x) => h('option', { value: x.id, selected: x.id === (ajustes?.modelo ?? m.modelo) }, x.nombre ?? x.displayName ?? x.id)));
+    try { const r = await fuente.modelos(); modelos = r.modelos; } catch (e) { avisar(e.message); }
+    const modelo = h('select', { id: 'modelo' }, modelos.map((x) => h('option', { value: x.id, selected: x.id === (ajustes?.modelo ?? m.modelo) }, x.nombre)));
     const esfuerzo = h('select', { id: 'esfuerzo' }, [['low', 'Rápido'], ['medium', 'Medio'], ['high', 'A fondo']].map(([v, n]) => h('option', { value: v, selected: v === ajustes?.esfuerzo }, n)));
     const guardar = () => fuente.ajustar({ modelo: modelo.value, esfuerzo: esfuerzo.value }).then(refrescar, (e) => avisar(e.message));
     modelo.addEventListener('change', guardar);
