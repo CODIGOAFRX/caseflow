@@ -1,0 +1,26 @@
+[package]
+name = "caseflow"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Un agente de atención al cliente que se ve trabajar"
+publish = false
+
+[dependencies]
+axum = "0.8.9"
+futures-util = "0.3.34"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tokio = { version = "1.53", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
+tower = { version = "0.5.3", features = ["util"] }
+tower-http = { version = "0.7.1", features = ["fs"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+
+[dev-dependencies]
+futures-util = "0.3.34"
+http-body-util = "0.1.5"
+
+[lints.rust]
+unsafe_code = "forbid"
