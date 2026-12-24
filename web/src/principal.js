@@ -149,7 +149,7 @@ function colocarGlobo() {
 function ajustarVista() {
   const movil = estrecho.matches;
   oficina.zoom(movil ? 1.2 : 1);
-  oficina.margenes(movil ? { izquierda: 0, derecha: 0, arriba: 62, abajo: innerHeight * 0.5 + 34 } : { izquierda: 0, derecha: 392, arriba: 60, abajo: 46 });
+  oficina.margenes(movil ? { izquierda: 0, derecha: 0, arriba: 62, abajo: innerHeight * 0.5 + (fuente.modo === 'grabacion' ? 54 : 34) } : { izquierda: 0, derecha: 392, arriba: 60, abajo: 46 });
   oficina.medir();
 }
 new ResizeObserver(ajustarVista).observe(lienzo);

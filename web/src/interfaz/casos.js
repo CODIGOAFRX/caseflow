@@ -53,7 +53,7 @@ export function crearPanelCasos(panel, { estado, fuente, avisar }) {
       h('p', null, a.motivo),
       fuente.modo === 'directo'
         ? h('div.acciones', null, h('button.boton.principal', { type: 'button', onclick: enviar('aprobar') }, a.propuesta ? 'Aprobar' : 'Adelante'), h('button.boton', { type: 'button', onclick: enviar('rechazar') }, 'Rechazar'))
-        : h('p.nota', null, 'En esta grabación decide Pedro.'));
+        : h('p.nota', null, 'En esta grabación ya se decidió: enseguida lo ves.'));
   }
 
   function pintar() {

@@ -168,7 +168,10 @@
   .barra .boton.fuerte { padding: 0 14px; }
   .panel { inset: auto 0 0; width: auto; height: 50dvh; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); }
   .pie { left: 8px; right: 8px; bottom: calc(50dvh + 4px); justify-content: center; }
-  .pie-texto { display: none; }
+  .pie:has(.nota-grabacion) { flex-direction: column; align-items: center; gap: 0; }
+  .pie-texto > :not(.nota-grabacion) { display: none; }
+  .pie-texto:not(:has(.nota-grabacion)) { display: none; }
+  .nota-grabacion { font-size: .8125rem; }
   .discreto { padding: 0 11px; }
   .globo { font-size: .875rem; }
   .tipos, .propio { grid-template-columns: 1fr; }
