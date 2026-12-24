@@ -2,7 +2,7 @@
 
 Oficina 3D en la que se ve trabajar a Payico, un agente de atención al cliente. Todo en español de España: textos, código de dominio y comentarios.
 
-- Producto: [PRODUCT.md](PRODUCT.md). Contrato entre piezas: [docs/CONTRATO.md](docs/CONTRATO.md). Presentación: [README.md](README.md).
+- Producto: [PRODUCT.md](PRODUCT.md). Sistema visual: [DESIGN.md](DESIGN.md). Contrato entre piezas: [docs/CONTRATO.md](docs/CONTRATO.md). Presentación: [README.md](README.md).
 - **Regla principal:** la pantalla sólo enseña hechos. Si algo se mueve, hay un evento guardado detrás. Las normas de la tienda van en `src/herramientas/`, nunca sólo en el prompt.
 - En este portátil, antes de `cargo`: `source scripts/entorno.sh` (la ruta de usuario tiene un espacio).
 - Servidor en el puerto 4310 (`cargo run`), web en desarrollo en el 4311 (`npm --prefix web run dev`, con proxy a la API). Sin gastar suscripción: `CASEFLOW_CODEX=pruebas/codex-falso.mjs`.
