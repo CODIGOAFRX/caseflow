@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CaseFlow: un agente de atención al cliente que se ve trabajar</title>
+<meta name="description" content="Payico atiende los casos de una tienda de ropa ficticia: busca el pedido, aplica las normas, cambia la base de datos y contesta. Cada movimiento es una operación real.">
+<meta name="theme-color" content="#d3e4ea">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<script type="module" src="/src/principal.js"></script>
+</head>
+<body class="pagina-oficina">
+<a class="salto" href="#casos">Ir a los casos</a>
+<header class="barra">
+  <a class="marca" href="./">CaseFlow</a>
+  <nav aria-label="Páginas"><a href="./" aria-current="page">Oficina</a><a href="como-funciona/">Cómo funciona</a></nav>
+  <div class="motor" id="motor"></div>
+  <button class="boton fuerte" id="abrir-caos" type="button" aria-haspopup="dialog">Caos</button>
+</header>
+<main>
+  <canvas id="oficina" role="img" aria-label="La oficina de Payico: escritorio, archivo, normas, almacén, caja, envíos, mesa de firmas y campana."></canvas>
+  <div class="globo" id="globo" hidden><b></b><span></span></div>
+  <aside class="panel" id="casos" aria-labelledby="titulo-casos" tabindex="-1"></aside>
+  <div class="pie" id="pie"></div>
+  <p class="voz" id="voz" aria-live="polite"></p>
+  <p class="aviso" id="aviso" role="alert" hidden></p>
+</main>
+<dialog id="caos" class="cajon" closedby="any" aria-labelledby="titulo-caos"></dialog>
+<dialog id="tablas" class="cajon ancho" closedby="any" aria-labelledby="titulo-tablas"></dialog>
+<noscript><p class="aviso">CaseFlow necesita JavaScript para dibujar la oficina.</p></noscript>
+</body>
+</html>
