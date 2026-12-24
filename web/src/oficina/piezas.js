@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const materiales = new Map();
@@ -76,4 +77,24 @@ export function lamina(ancho, alto, pintar, { resolucion = 256, luz = 0 } = {}) 
   };
   refrescar();
   return Object.assign(m, { refrescar });
+}
+
+/** Junta por material todo lo que no se mueve: de cientos de mallas a una veintena. */
+export function fundir(origen) {
+  origen.updateMatrixWorld(true);
+  const porMaterial = new Map();
+  origen.traverse((o) => {
+    if (!o.isMesh) return;
+    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+    for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n);
+    if (!porMaterial.has(o.material)) porMaterial.set(o.material, []);
+    porMaterial.get(o.material).push(g);
+  });
+  const salida = new THREE.Group();
+  for (const [mat, geometrias] of porMaterial) {
+    const m = new THREE.Mesh(mergeGeometries(geometrias), mat);
+    m.castShadow = m.receiveShadow = true;
+    salida.add(m);
+  }
+  return salida;
 }

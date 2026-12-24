@@ -1,11 +1,8 @@
 import { duracion, h, icono, numero, plural } from './dom.js';
+import { HERRAMIENTAS } from '../herramientas.js';
 import { etiqueta, marca } from './estados.js';
 
-const IDIOMAS = { es: 'español', en: 'inglés', fr: 'francés', it: 'italiano', de: 'alemán', ca: 'catalán', pt: 'portugués' };
-const HERRAMIENTAS = {
-  consultar_pedido: 'Consulta el pedido', consultar_politica: 'Consulta la norma', consultar_stock: 'Mira las tallas', crear_devolucion: 'Crea la devolución', cambiar_talla: 'Cambia la talla',
-  reenviar_pedido: 'Reenvía el pedido', cambiar_direccion: 'Cambia la dirección', emitir_reembolso: 'Pide el reembolso', escalar_a_persona: 'Pregunta a una persona', responder_cliente: 'Escribe al cliente', cerrar_caso: 'Cierra el caso',
-};
+const idiomas = new Intl.DisplayNames('es', { type: 'language' });
 
 /** Un caso por dentro: qué pidió el cliente, qué se le contestó y cada operación. */
 export function crearFicha({ estado, fuente, avisar, alCerrar }) {
@@ -23,7 +20,7 @@ export function crearFicha({ estado, fuente, avisar, alCerrar }) {
 
   function pintarCaso(c) {
     cabecera.replaceChildren(marca(c),
-      h('div', null, h('h1', null, c.cliente.nombre), h('p', null, `Caso ${c.numero}, ${c.pedido ? `pedido ${c.pedido}` : 'sin pedido'}. Escribe ${c.idioma ? `en ${IDIOMAS[c.idioma] ?? c.idioma} ` : ''}desde ${c.cliente.ciudad}.`)),
+      h('div', null, h('h1', null, c.cliente.nombre), h('p', null, `Caso ${c.numero}, ${c.pedido ? `pedido ${c.pedido}` : 'sin pedido'}. Escribe ${c.idioma ? `en ${idiomas.of(c.idioma)} ` : ''}desde ${c.cliente.ciudad}.`)),
       h('span.estado', { dataset: { estado: c.estado, resultado: c.resultado ?? '' } }, etiqueta(c)));
     mensajes.replaceChildren(h('blockquote.mensaje', { lang: c.idioma }, c.mensaje));
     if (c.respuesta) mensajes.append(h('blockquote.mensaje.respuesta', { lang: c.idioma }, h('b', { lang: 'es' }, 'Payico contesta'), c.respuesta));
@@ -73,7 +70,7 @@ const elemento = (ok, titulo, ...contenido) => h('li', { dataset: { ok } }, h('b
 function paso({ tipo, datos: d }) {
   switch (tipo) {
     case 'herramienta.resultado':
-      return elemento(d.ok ? 'si' : 'no', HERRAMIENTAS[d.herramienta] ?? d.herramienta, h('p', null, d.resumen), cambios(d.cambios),
+      return elemento(d.ok ? 'si' : 'no', HERRAMIENTAS[d.herramienta].nombre, h('p', null, d.resumen), cambios(d.cambios),
         h('details', null, h('summary', null, 'Ver los datos'), h('pre', null, JSON.stringify({ herramienta: d.herramienta, resultado: d.resultado }, null, 2))));
     case 'caso.escalado': return elemento('espera', 'Espera una firma', h('p', null, d.motivo));
     case 'caso.decidido': return elemento(d.decision === 'aprobar' ? 'si' : 'no', d.decision === 'aprobar' ? 'Una persona lo aprueba' : 'Una persona lo rechaza', d.nota && h('p', null, d.nota), cambios(d.cambios));

@@ -1,12 +1,9 @@
 import * as THREE from 'three';
+import { HERRAMIENTAS } from '../herramientas.js';
 import { camino, ZONAS } from './rutas.js';
 import { crearSobres } from './sobres.js';
 
 const VELOCIDAD = 4.7;
-const GESTO = {
-  consultar_pedido: 'buscar', consultar_politica: 'leer', consultar_stock: 'alcanzar', crear_devolucion: 'alcanzar', cambiar_talla: 'alcanzar',
-  reenviar_pedido: 'buscar', cambiar_direccion: 'buscar', emitir_reembolso: 'buscar', escalar_a_persona: 'entregar', responder_cliente: 'teclear', cerrar_caso: 'campana',
-};
 
 /**
  * Convierte eventos en movimiento. Los eventos llegan ya ocurridos y guardados; aquí hacen cola y se
@@ -73,11 +70,11 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
       decir('Pensando', ZONAS[zona].nombre, 'pensando');
     },
     async 'herramienta.llamada'(e) {
-      const { herramienta, argumentos } = e.datos, destino = ZONAS[e.datos.zona] ? e.datos.zona : 'correo';
-      decir(FRASES[herramienta]?.(argumentos) ?? herramienta, ZONAS[destino].nombre);
+      const { herramienta, argumentos, zona: destino } = e.datos, { gesto, frase } = HERRAMIENTAS[herramienta];
+      decir(frase(argumentos), ZONAS[destino].nombre);
       await ir(destino);
       payico.llevarPapel(false);
-      payico.postura(GESTO[herramienta] ?? 'de_pie');
+      payico.postura(gesto);
       await esperar(herramienta === 'responder_cliente' ? 1.1 : 0.55);
     },
     async 'herramienta.resultado'(e) {
@@ -223,18 +220,3 @@ function girarHacia(actual, meta, cuanto) {
   const dif = Math.atan2(Math.sin(meta - actual), Math.cos(meta - actual));
   return actual + dif * Math.min(cuanto, 1);
 }
-
-const euros = (c) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(c / 100);
-const FRASES = {
-  consultar_pedido: (a) => `Buscando el pedido ${a.pedido}`,
-  consultar_politica: (a) => `Repasando la norma de ${a.tema}`,
-  consultar_stock: () => 'Mirando qué tallas quedan',
-  crear_devolucion: () => 'Preparando la devolución',
-  cambiar_talla: (a) => `Apartando la talla ${a.talla}`,
-  reenviar_pedido: (a) => `Volviendo a enviar ${a.pedido}`,
-  cambiar_direccion: () => 'Cambiando la dirección',
-  emitir_reembolso: (a) => `Pidiendo reembolsar ${euros(a.importe_centimos)}`,
-  escalar_a_persona: () => 'Voy a preguntar',
-  responder_cliente: () => 'Escribiendo al cliente',
-  cerrar_caso: () => 'Cerrando el caso',
-};

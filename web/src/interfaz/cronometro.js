@@ -1,13 +1,12 @@
+import { abrirJornada, listarJornadas } from '../fuente/archivo.js';
 import { duracion, h, numero } from './dom.js';
 
 const segundos = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** Dibuja en qué se va el tiempo de un caso real: pensar (modelo) frente a hacer (servidor). */
 export async function pintarCronometro(zona, texto) {
-  const base = `${import.meta.env.BASE_URL}grabaciones/`;
   try {
-    const [primera] = await (await fetch(`${base}indice.json`)).json();
-    const { eventos } = await (await fetch(base + primera.archivo)).json();
+    const [primera] = await listarJornadas(), { eventos } = await abrirJornada(primera);
     const cerrado = eventos.find((e) => e.tipo === 'caso.resuelto' && eventos.some((x) => x.caso === e.caso && x.datos.cambios?.length));
     const caso = eventos.find((e) => e.tipo === 'caso.entrado' && e.caso === cerrado.caso).datos.caso;
     const suyos = eventos.filter((e) => e.caso === cerrado.caso);

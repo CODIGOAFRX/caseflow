@@ -41,7 +41,6 @@ html:has(.pagina-como) { scroll-padding-top: 90px; }
 .esquema .nota-via { font-size: 14px; fill: var(--tinta); }
 .esquema .via { fill: none; stroke: var(--teja); stroke-width: 2.2; stroke-linecap: round; }
 .esquema .vuelta { stroke: var(--azulado); }
-.esquema .oculta { display: none; }
 .piezas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px 56px; }
 .piezas dt { font-size: 1.1875rem; font-weight: 700; margin-bottom: 4px; }
 .piezas dd { color: var(--tenue); line-height: 1.55; }

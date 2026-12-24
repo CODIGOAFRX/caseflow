@@ -33,6 +33,6 @@ function enVertical() {
   return s('svg', { viewBox: '0 0 340 640', role: 'img' }, titulo(), defs(),
     s('rect', { x: 1, y: 1, width: 338, height: 496, rx: 20, class: 'local' }), s('text', { x: 20, y: 32, class: 'zona' }, 'En el portátil'), s('text', { x: 20, y: 530, class: 'zona' }, 'En internet'),
     caja(20, 50, 170, 80, 'Navegador', 'Three.js'), caja(20, 216, 170, 80, 'Servidor', 'Rust y axum', 'principal'), caja(20, 396, 170, 80, 'app-server', 'Codex, de OpenAI'), caja(230, 216, 96, 80, 'SQLite', 'eventos'), caja(20, 548, 170, 80, 'Modelo', 'GPT-6.3 Astra'),
-    flecha('M70 134V208'), nota(82, 162, 'órdenes, HTTP', 'start'), flecha('M200 212V256', 'oculta'), flecha('M54 212V138', 'vuelta'), nota(82, 188, 'eventos, SSE', 'start'),
+    flecha('M70 134V208'), nota(82, 162, 'órdenes, HTTP', 'start'), flecha('M54 212V138', 'vuelta'), nota(82, 188, 'eventos, SSE', 'start'),
     flecha('M70 300V388'), nota(82, 336, 'casos', 'start'), flecha('M54 392V304', 'vuelta'), nota(82, 362, 'herramientas', 'start'), flecha('M194 256H222'), flecha('M70 480V540'));
 }
