@@ -30,7 +30,7 @@ Cada color tiene un trabajo y no hace otro.
 
 - **Azul pálido:** el aire de fuera. Fondo de las dos páginas.
 - **Teja:** provocar. El botón Caos y lo que sale mal. En la escena, la alfombra y la bufanda.
-- **Verde azulado:** Payico trabajando. Caso en curso, sus respuestas, enlaces.
+- **Verde azulado:** Mateo trabajando. Caso en curso, sus respuestas, enlaces.
 - **Verde:** hecho. Sólo tics y cierres.
 - **Ámbar:** te toca a ti. Sólo firmas.
 - El estado nunca depende sólo del color: siempre lleva icono y palabra.
@@ -43,15 +43,15 @@ Una sola familia, Hanken Grotesk, alojada con la web. La jerarquía sale del tam
 
 - Maqueta mate, cantos redondeados y sombra suave. Cámara de 20°, casi isométrica.
 - Cada zona es una operación del servidor: archivo, normas, almacén, envíos, caja, firmas, escritorio y campana. No se añaden zonas de adorno.
-- Payico: cabeza grande, raya al lado, gafas redondas negras, jersey de rombos y bufanda roja. Sus gestos son posturas que se enlazan, nunca saltos.
+- Mateo: cabeza grande, raya al lado, gafas redondas negras, jersey de rombos y bufanda roja. Sus gestos son posturas que se enlazan, nunca saltos.
 - El calendario, el reloj y el tablero dicen la verdad.
 
 ## Movimiento
 
 - En la oficina, todo movimiento nace de un evento. La excepción es la calma: teclea, bebe café y nieva.
-- En «Cómo funciona», el scroll es el único reloj: la cámara y Payico avanzan y retroceden con él.
+- En «Cómo funciona», el scroll es el único reloj: la cámara y Mateo avanzan y retroceden con él.
 - En la interfaz, entre 160 y 280 ms, salida exponencial y sin rebotes.
-- Con movimiento reducido, Payico aparece en su sitio y los cambios de color se mantienen.
+- Con movimiento reducido, Mateo aparece en su sitio y los cambios de color se mantienen.
 
 ## No
 

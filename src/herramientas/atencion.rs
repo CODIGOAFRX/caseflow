@@ -151,10 +151,12 @@ pub struct Cierre {
 
 pub fn cerrar(con: &Connection, ctx: &Contexto, args: Cierre) -> Result<Salida, Fallo> {
     if !ctx.respondido {
-        return Err(rechazo(
-            "sin_respuesta",
-            "Responde al cliente antes de cerrar el caso",
-        ));
+        let mensaje = if ya_decidido(con, ctx.caso)? {
+            "El cliente todavía no sabe lo que ha decidido la persona: cuéntaselo con responder_cliente y después cierra"
+        } else {
+            "Responde al cliente con responder_cliente antes de cerrar el caso"
+        };
+        return Err(rechazo("sin_respuesta", mensaje));
     }
     if args.resultado != "resuelto" && args.resultado != "denegado" {
         return Err(rechazo(

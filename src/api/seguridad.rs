@@ -1,6 +1,7 @@
 //! Seguridad de un servidor local. Cualquier web abierta en el navegador puede intentar hablar con
 //! `127.0.0.1`, así que se comprueba quién pregunta:
 //! `Host` frena el DNS rebinding; `Origin` y la cabecera propia frenan las peticiones cruzadas.
+//! La única web de fuera que puede entrar es la publicada del propio proyecto, con CORS.
 
 use axum::extract::{Request, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
@@ -10,6 +11,17 @@ use axum::response::{IntoResponse, Response};
 use crate::error::Error;
 
 const CABECERA_PROPIA: &str = "x-caseflow";
+
+/// Donde está publicada esta misma web, que se conecta al CaseFlow de quien la abre.
+const WEB_PUBLICADA: [&str; 2] = ["https://www.pedrogomez.dev", "https://pedrogomez.dev"];
+
+/// Lo que se le contesta al navegador cuando pregunta si esa web puede escribir aquí.
+const PERMISOS: [(&str, &str); 4] = [
+    ("access-control-allow-methods", "GET, POST, PUT"),
+    ("access-control-allow-headers", "content-type, x-caseflow"),
+    ("access-control-allow-private-network", "true"),
+    ("access-control-max-age", "600"),
+];
 
 const POLITICA_DE_CONTENIDO: &str = "default-src 'self'; script-src 'self'; style-src 'self'; \
     img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; \
@@ -25,7 +37,21 @@ const CABECERAS: [(&str, &str); 6] = [
 ];
 
 pub async fn proteger(State(puerto): State<u16>, peticion: Request, siguiente: Next) -> Response {
+    let publicada = peticion
+        .headers()
+        .get(header::ORIGIN)
+        .filter(|origen| WEB_PUBLICADA.iter().any(|web| *origen == *web))
+        .cloned();
     let mut respuesta = match comprobar(puerto, peticion.method(), peticion.headers()) {
+        Ok(()) if publicada.is_some() && peticion.method() == Method::OPTIONS => {
+            let mut permiso = StatusCode::NO_CONTENT.into_response();
+            for (nombre, valor) in PERMISOS {
+                permiso
+                    .headers_mut()
+                    .insert(nombre, HeaderValue::from_static(valor));
+            }
+            permiso
+        }
         Ok(()) => siguiente.run(peticion).await,
         Err(motivo) => Error::api(StatusCode::FORBIDDEN, "prohibido", motivo).into_response(),
     };
@@ -33,6 +59,11 @@ pub async fn proteger(State(puerto): State<u16>, peticion: Request, siguiente: N
         respuesta
             .headers_mut()
             .insert(nombre, HeaderValue::from_static(valor));
+    }
+    if let Some(origen) = publicada {
+        let cabeceras = respuesta.headers_mut();
+        cabeceras.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, origen);
+        cabeceras.insert(header::VARY, HeaderValue::from_static("origin"));
     }
     respuesta
         .headers_mut()
@@ -56,10 +87,10 @@ fn comprobar(puerto: u16, metodo: &Method, cabeceras: &HeaderMap) -> Result<(), 
     }
     if let Some(origen) = cabeceras.get(header::ORIGIN) {
         let origen = origen.to_str().unwrap_or_default();
-        if !propios
+        let propio = propios
             .iter()
-            .any(|p| origen.strip_prefix("http://") == Some(p))
-        {
+            .any(|p| origen.strip_prefix("http://") == Some(p));
+        if !propio && !WEB_PUBLICADA.contains(&origen) {
             return Err("Origen no permitido");
         }
     }

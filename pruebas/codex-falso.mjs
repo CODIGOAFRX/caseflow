@@ -185,7 +185,7 @@ async function responder(usar, caso, clase) {
   const idioma = caso.idioma ?? 'es';
   const frases = RESPUESTAS[idioma] ?? RESPUESTAS.es;
   const nombre = caso.cliente.nombre.split(' ')[0];
-  const mensaje = `${frases[3]} ${nombre}, ${caso.pedido}: ${frases[clase]}. Payico, Casa Bruma`;
+  const mensaje = `${frases[3]} ${nombre}, ${caso.pedido}: ${frases[clase]}. Mateo, Casa Bruma`;
   await usar('responder_cliente', { mensaje, idioma });
 }
 

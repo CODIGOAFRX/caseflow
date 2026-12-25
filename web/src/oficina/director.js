@@ -8,13 +8,13 @@ const VELOCIDAD = 4.7;
 /**
  * Convierte eventos en movimiento. Los eventos llegan ya ocurridos y guardados; aquí hacen cola y se
  * representan de uno en uno. La interfaz se entera de cada uno cuando se ve, por eso el tic verde y la
- * campana coinciden. Si se acumula trabajo, Payico aprieta el paso; nunca se inventa nada para rellenar.
+ * campana coinciden. Si se acumula trabajo, Mateo aprieta el paso; nunca se inventa nada para rellenar.
  * Lo que hace la persona (soltar casos, firmar, pausar) se ve en la interfaz al momento, sin esperar a la escena.
  */
 const AL_MOMENTO = new Set(['jornada.iniciada', 'caso.entrado', 'caso.decidido', 'caso.reintentado', 'jornada.parada']);
 
 export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
-  const { payico, muebles, escena } = oficina;
+  const { personaje, muebles, escena } = oficina;
   const sobres = crearSobres(escena, muebles);
   const cola = [];
   const esperas = new Set();
@@ -27,8 +27,8 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
   function colocar(nombre) {
     const z = ZONAS[nombre];
     zona = nombre;
-    payico.raiz.position.set(z.x, 0, z.z);
-    payico.raiz.rotation.y = z.mira;
+    personaje.raiz.position.set(z.x, 0, z.z);
+    personaje.raiz.rotation.y = z.mira;
   }
 
   async function ir(nombre) {
@@ -36,14 +36,14 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
     if (reducido()) return colocar(nombre);
     const curva = camino(zona, nombre);
     muebles.silla.rotation.y = 0;
-    payico.postura('de_pie');
-    payico.andar(true);
+    personaje.postura('de_pie');
+    personaje.andar(true);
     await new Promise((resolver) => { caminata = { curva, largo: curva.getLength(), hecho: 0, destino: nombre, resolver }; });
-    payico.andar(false);
+    personaje.andar(false);
     zona = nombre;
   }
 
-  const enSuSitio = (sentado, de_pie) => payico.postura(ZONAS[zona].sentado ? sentado : de_pie);
+  const enSuSitio = (sentado, de_pie) => personaje.postura(ZONAS[zona].sentado ? sentado : de_pie);
 
   const escenas = {
     'caso.entrado'() {
@@ -55,13 +55,13 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
     async 'caso.empezado'(e, caso) {
       if (e.datos.intento > 1) return decir('Lo intento otra vez', null);
       await ir('bandeja');
-      payico.postura('entregar');
+      personaje.postura('entregar');
       decir(`Caso ${caso.numero}: ${caso.cliente.nombre}`, 'Entrada');
       await esperar(0.35);
       sobres.coger();
-      payico.llevarPapel(true);
+      personaje.llevarPapel(true);
       await ir('correo');
-      payico.postura('pensar_sentado');
+      personaje.postura('pensar_sentado');
       decir(`«${caso.asunto}»`, 'Leyendo');
       await esperar(0.7);
     },
@@ -73,14 +73,14 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
       const { herramienta, argumentos, zona: destino } = e.datos, { gesto, frase } = HERRAMIENTAS[herramienta];
       decir(frase(argumentos), ZONAS[destino].nombre);
       await ir(destino);
-      payico.llevarPapel(false);
-      payico.postura(gesto);
+      personaje.llevarPapel(false);
+      personaje.postura(gesto);
       await esperar(herramienta === 'responder_cliente' ? 1.1 : 0.55);
     },
     async 'herramienta.resultado'(e) {
       const { ok, resumen, herramienta } = e.datos;
       decir(resumen, null, ok ? 'bien' : 'mal');
-      if (!ok) { payico.postura('pensar'); sonar('no'); }
+      if (!ok) { personaje.postura('pensar'); sonar('no'); }
       await esperar(ok ? (herramienta === 'cerrar_caso' ? 0 : 0.6) : 1.3);
     },
     async 'caso.respondido'() {
@@ -90,7 +90,7 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
     },
     async 'caso.escalado'() {
       await ir('aprobaciones');
-      payico.postura('entregar');
+      personaje.postura('entregar');
       decir('Esto necesita tu firma', 'Firmas', 'espera');
       sonar('aviso');
       await esperar(1.1);
@@ -105,7 +105,7 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
     async 'caso.reintentado'() { sobres.ponerSinAnimar(sobres.enBandeja + 1); },
     async 'caso.resuelto'(e, caso) {
       await ir('campana');
-      payico.postura('campana');
+      personaje.postura('campana');
       campanada = 1;
       sonar('campana');
       decir(`Caso ${caso.numero} cerrado`, null, 'bien');
@@ -113,7 +113,7 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
     },
     async 'caso.fallido'(e) { decir(e.datos.motivo, 'Sin resolver', 'mal'); await esperar(1.2); },
     async 'jornada.terminada'() {
-      payico.postura('celebrar');
+      personaje.postura('celebrar');
       sonar('fin');
       await esperar(1.5);
       await descansar();
@@ -123,9 +123,9 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
 
   async function descansar() {
     decir(null);
-    payico.llevarPapel(false);
+    personaje.llevarPapel(false);
     await ir('correo');
-    payico.postura('sentado');
+    personaje.postura('sentado');
     reposo = 2;
   }
 
@@ -154,17 +154,17 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
     caminata = null;
     esperas.clear();
     for (const e of pendientes) if (!adelantados.delete(e)) aplicar(e);
-    payico.andar(false);
-    payico.llevarPapel(false);
+    personaje.andar(false);
+    personaje.llevarPapel(false);
     colocar('correo');
-    payico.postura('teclear');
+    personaje.postura('teclear');
     reposo = 3;
     sobres.ponerSinAnimar(aplicar.casos.filter((c) => c.estado === 'pendiente').length);
     decir(null);
   }
 
   colocar('correo');
-  payico.postura('teclear');
+  personaje.postura('teclear');
   reposo = 3;
 
   return {
@@ -185,12 +185,12 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
         const c = caminata;
         c.hecho = Math.min(c.hecho + paso * VELOCIDAD, c.largo);
         const u = c.hecho / c.largo, p = c.curva.getPointAt(u), d = c.curva.getTangentAt(u);
-        payico.raiz.position.set(p.x, 0, p.z);
+        personaje.raiz.position.set(p.x, 0, p.z);
         const cerca = c.largo - c.hecho < 0.55, meta = cerca ? ZONAS[c.destino].mira : Math.atan2(d.x, d.z);
-        payico.raiz.rotation.y = girarHacia(payico.raiz.rotation.y, meta, dt * 11);
+        personaje.raiz.rotation.y = girarHacia(personaje.raiz.rotation.y, meta, dt * 11);
         if (u === 1) { caminata = null; colocar(c.destino); c.resolver(); }
       } else {
-        payico.raiz.rotation.y = girarHacia(payico.raiz.rotation.y, ZONAS[zona].mira, dt * 9);
+        personaje.raiz.rotation.y = girarHacia(personaje.raiz.rotation.y, ZONAS[zona].mira, dt * 9);
       }
       for (const e of esperas) if ((e.quedan -= paso) <= 0) { esperas.delete(e); e.resolver(); }
       sobres.actualizar(paso);
@@ -205,7 +205,7 @@ export function crearDirector({ oficina, aplicar, decir, sonar, reducido }) {
         reposo -= dt;
         if (reposo <= 0) {
           descanso = (descanso + 1) % CALMA.length;
-          payico.postura(CALMA[descanso][0]);
+          personaje.postura(CALMA[descanso][0]);
           reposo = CALMA[descanso][1];
         }
       }

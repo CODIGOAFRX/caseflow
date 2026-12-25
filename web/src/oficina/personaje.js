@@ -4,10 +4,10 @@ import { anillo, caja, capsula, cilindro, esfera, grupo, material } from './piez
 const mezclar = THREE.MathUtils.lerp;
 
 /**
- * Payico. Cada articulación es un grupo con el pivote en su sitio; las posturas son
+ * Mateo. Cada articulación es un grupo con el pivote en su sitio; las posturas son
  * ángulos de destino y cada fotograma se acerca a ellos, así cualquier gesto enlaza con el siguiente.
  */
-export function crearPayico(tema) {
+export function crearPersonaje(tema) {
   const piel = material(0xf3c3a2, { rugosidad: 0.62 });
   const pelo = material(0x5b3a24, { rugosidad: 0.7 });
   const jersey = material(tema.jersey);

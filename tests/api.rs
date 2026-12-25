@@ -70,6 +70,50 @@ async fn sólo_se_atiende_a_la_propia_máquina_y_a_la_propia_web() {
 }
 
 #[tokio::test]
+async fn sólo_la_web_publicada_puede_entrar_desde_fuera() {
+    let banco = Banco::quieto();
+    let publicada = "https://www.pedrogomez.dev";
+    for (origen, permitido) in [
+        (publicada, true),
+        ("https://pedrogomez.dev", true),
+        ("https://malo.example", false),
+        ("https://www.pedrogomez.dev.malo.example", false),
+        ("http://www.pedrogomez.dev", false),
+    ] {
+        for (metodo, ruta) in [("OPTIONS", "/api/caos"), ("GET", "/api/estado")] {
+            let respuesta = banco
+                .enviar(peticion(
+                    metodo,
+                    ruta,
+                    &[("host", HOST), ("origin", origen)],
+                ))
+                .await;
+            let permiso = respuesta
+                .headers()
+                .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+                .and_then(|v| v.to_str().ok());
+            assert_eq!(permiso, permitido.then_some(origen), "{metodo} {origen}");
+        }
+    }
+    // Ni siquiera ella escribe sin la cabecera propia.
+    for (cabeceras, esperado) in [
+        (
+            vec![("host", HOST), ("origin", publicada), ("x-caseflow", "1")],
+            StatusCode::OK,
+        ),
+        (
+            vec![("host", HOST), ("origin", publicada)],
+            StatusCode::FORBIDDEN,
+        ),
+    ] {
+        let respuesta = banco
+            .enviar(peticion("POST", "/api/reiniciar", &cabeceras))
+            .await;
+        assert_eq!(respuesta.status(), esperado);
+    }
+}
+
+#[tokio::test]
 async fn los_errores_salen_en_json_y_el_cuerpo_tiene_tope() {
     let banco = Banco::quieto();
     let enorme = json!({ "mensaje": "a".repeat(40_000) });

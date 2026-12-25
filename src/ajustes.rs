@@ -1,4 +1,4 @@
-//! Con qué modelo trabaja Payico y cuánto se lo piensa.
+//! Con qué modelo trabaja Mateo y cuánto se lo piensa.
 
 use axum::http::StatusCode;
 use rusqlite::{Connection, params};
@@ -10,7 +10,7 @@ pub const ESFUERZOS: [&str; 3] = ["low", "medium", "high"];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Ajustes {
-    /// Sin valor, se usa el que el motor marque como predeterminado.
+    /// Sin valor, se usa `Informe::modelo_predeterminado`.
     pub modelo: Option<String>,
     pub esfuerzo: String,
 }

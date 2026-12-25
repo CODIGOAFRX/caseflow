@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-/** Dónde se planta Payico en cada zona y hacia dónde mira (ángulo en radianes; 0 es hacia el frente). */
+/** Dónde se planta Mateo en cada zona y hacia dónde mira (ángulo en radianes; 0 es hacia el frente). */
 export const ZONAS = {
   correo: { nombre: 'Escritorio', x: 0, z: -0.2, mira: 0, sentado: true },
   archivo: { nombre: 'Archivo', x: -4.65, z: -3.75, mira: Math.PI * 0.9 },

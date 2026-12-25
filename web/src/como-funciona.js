@@ -10,7 +10,7 @@ import { tema } from './tema.js';
 const menosMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 const estrecho = matchMedia('(max-width: 860px)');
 
-/** Una parada por capítulo: dónde está Payico y cómo lo mira la cámara. */
+/** Una parada por capítulo: dónde está Mateo y cómo lo mira la cámara. */
 const LADO = Math.PI / 4;
 const PARADAS = [
   { zona: 'correo', postura: 'cafe', x: 0, y: 0.75, z: 0, zoom: 1, lado: LADO },
@@ -52,13 +52,13 @@ function colocar(p) {
   const lejos = Math.sin(u * Math.PI) * 0.45;
   oficina.vista({ x: mezcla(a.x, b.x, u), y: mezcla(a.y, b.y, u), z: mezcla(a.z, b.z, u), zoom: mezcla(a.zoom, b.zoom, u) * (1 - (menosMovimiento.matches ? 0 : lejos * 0.5)), lado: mezcla(a.lado, b.lado, u) });
 
-  const payico = oficina.payico, { curva } = tramos[i], pos = curva.getPointAt(u), dir = curva.getTangentAt(u);
+  const personaje = oficina.personaje, { curva } = tramos[i], pos = curva.getPointAt(u), dir = curva.getTangentAt(u);
   const andando = u > 0.001 && u < 0.999 && a.zona !== b.zona;
-  payico.raiz.position.set(pos.x, 0, pos.z);
+  personaje.raiz.position.set(pos.x, 0, pos.z);
   const quieto = u < 0.5 ? a : b;
-  payico.raiz.rotation.y = andando ? Math.atan2(dir.x, dir.z) : ZONAS[quieto.zona].mira;
-  payico.andar(andando && moviendo > 0);
-  payico.postura(andando ? 'de_pie' : quieto.postura);
+  personaje.raiz.rotation.y = andando ? Math.atan2(dir.x, dir.z) : ZONAS[quieto.zona].mira;
+  personaje.andar(andando && moviendo > 0);
+  personaje.postura(andando ? 'de_pie' : quieto.postura);
 }
 
 function medir() {

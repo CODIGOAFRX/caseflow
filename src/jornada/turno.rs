@@ -145,7 +145,8 @@ async fn conversar(
                         return Ok(());
                     }
                     recordado = true;
-                    turno = hilo.turno(agente::RECORDATORIO).await?;
+                    let aviso = app.almacen.leer(|c| agente::recordatorio(c, caso))?;
+                    turno = hilo.turno(aviso).await?;
                 }
             },
             // Alguien ha parado la jornada o ha decidido sobre el caso: se suelta.

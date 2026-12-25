@@ -1,6 +1,6 @@
 # CaseFlow: contrato técnico
 
-Una oficina en la que se ve trabajar a Payico, un agente de atención al cliente. Tienda ficticia: **Casa Bruma** (ropa). Todo en español de España: código (nombres de dominio), comentarios, textos y errores.
+Una oficina en la que se ve trabajar a Mateo, un agente de atención al cliente. Tienda ficticia: **Casa Bruma** (ropa). Todo en español de España: código (nombres de dominio), comentarios, textos y errores.
 
 Principio que manda sobre todo lo demás: **la pantalla sólo enseña hechos.** Cada movimiento nace de un evento guardado en la base de datos después de que la operación haya ocurrido.
 
@@ -13,7 +13,7 @@ Principio que manda sobre todo lo demás: **la pantalla sólo enseña hechos.** 
 | Motor | `codex app-server` 0.180.0 (fijado en package.json) por JSON-RPC en stdio, con la sesión de ChatGPT de quien lo ejecuta | El modelo que decide |
 | Web | Vite, JavaScript sin framework y Three.js, en `web/` | Oficina, panel y página «Cómo funciona» |
 
-El servidor escucha en `127.0.0.1:4310` (variable `CASEFLOW_PUERTO`) y sirve `web/dist`. OpenAI permite usar la sesión de ChatGPT en una app local, no en un servicio alojado: por eso la versión pública es la misma web reproduciendo jornadas reales grabadas, y lo dice.
+El servidor escucha en `127.0.0.1:4310` (variable `CASEFLOW_PUERTO`) y sirve `web/dist`. OpenAI permite usar la sesión de ChatGPT en una app local, no en un servicio alojado: por eso la web publicada es la misma, pero hablando con el `127.0.0.1:4310` de quien la abre.
 
 ## Motor (comprobado contra 0.180.0)
 
@@ -120,4 +120,6 @@ Todo JSON. Errores: `{"error":{"codigo","mensaje"}}` con el estado HTTP que toca
 
 `motor`: `{estado:"arrancando"|"sin_sesion"|"listo"|"error", plan, modelo, limites:{cinco_horas,semana}|null, mensaje}`.
 
-Seguridad local: sólo escucha en 127.0.0.1; se rechaza un `Host` que no sea localhost/127.0.0.1 con el puerto propio; toda escritura exige `Origin` propio o ausente y la cabecera `X-CaseFlow: 1`. Cuerpo máximo de 32 KB. CSP estricta sin código en línea.
+Web publicada: `https://www.pedrogomez.dev` y `https://pedrogomez.dev` son los únicos orígenes de fuera con CORS. La página no toca el equipo hasta que se pulsa «Conectar mi ChatGPT»; el navegador pide entonces su propio permiso.
+
+Seguridad local: sólo escucha en 127.0.0.1; se rechaza un `Host` que no sea localhost/127.0.0.1 con el puerto propio; toda escritura exige `Origin` propio, de la web publicada o ausente y la cabecera `X-CaseFlow: 1`. Cuerpo máximo de 32 KB. CSP estricta sin código en línea.

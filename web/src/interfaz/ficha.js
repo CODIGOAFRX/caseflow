@@ -23,8 +23,8 @@ export function crearFicha({ estado, fuente, avisar, alCerrar }) {
       h('div', null, h('h1', null, c.cliente.nombre), h('p', null, `Caso ${c.numero}, ${c.pedido ? `pedido ${c.pedido}` : 'sin pedido'}. Escribe ${c.idioma ? `en ${idiomas.of(c.idioma)} ` : ''}desde ${c.cliente.ciudad}.`)),
       h('span.estado', { dataset: { estado: c.estado, resultado: c.resultado ?? '' } }, etiqueta(c)));
     mensajes.replaceChildren(h('blockquote.mensaje', { lang: c.idioma }, c.mensaje));
-    if (c.respuesta) mensajes.append(h('blockquote.mensaje.respuesta', { lang: c.idioma }, h('b', { lang: 'es' }, 'Payico contesta'), c.respuesta));
-    if (c.estado === 'fallido') mensajes.append(h('div.fallo', null, h('p', null, c.resumen), fuente.modo === 'directo' && h('button.boton', { type: 'button', onclick: reintentar }, 'Intentarlo otra vez')));
+    if (c.respuesta) mensajes.append(h('blockquote.mensaje.respuesta', { lang: c.idioma }, h('b', { lang: 'es' }, 'Mateo contesta'), c.respuesta));
+    if (c.estado === 'fallido') mensajes.append(h('div.fallo', null, h('p', null, c.resumen), h('button.boton', { type: 'button', onclick: reintentar }, 'Intentarlo otra vez')));
     balance.textContent = c.ms ? `${duracion(c.ms)}, ${plural(c.llamadas, 'operación', 'operaciones')} y ${numero(c.tokens)} tokens.` : '';
   }
 
@@ -52,7 +52,7 @@ export function crearFicha({ estado, fuente, avisar, alCerrar }) {
   return {
     vista, pintar,
     async abrir(id) {
-      if (fuente.modo === 'directo') estado.ponerHistorial(id, (await fuente.detalle(id)).eventos);
+      estado.ponerHistorial(id, (await fuente.detalle(id)).eventos);
       abierto = id;
       firma = null;
       pintados = new Set();

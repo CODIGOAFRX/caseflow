@@ -2,11 +2,10 @@ import { duracion, h, icono, numero, plural } from './dom.js';
 import { sonido } from '../sonido.js';
 
 const ESPERA_CONFIRMACION = 4000, DOBLE_CLIC = 600;
-const VELOCIDADES = [1, 2, 4];
 
 /** Lo de debajo de la oficina: qué está pasando y los mandos de la jornada. */
 export function crearPie(zona, { estado, fuente, avisar, abrirTablas, recargar }) {
-  let grabacion = null, velocidad = 1, preguntado = 0, servidorTermino = false;
+  let preguntado = 0, servidorTermino = false;
 
   function resumen(j) {
     const actual = estado.casos.find((c) => c.estado === 'en_curso');
@@ -43,27 +42,23 @@ export function crearPie(zona, { estado, fuente, avisar, abrirTablas, recargar }
   }
 
   function* mandos(j) {
-    const directo = fuente.modo === 'directo';
     // Con el servidor ya terminado no hay nada que pausar, aunque la escena siga contándolo.
-    if (j?.estado === 'en_marcha' && !(directo && servidorTermino)) yield boton('Pausar', 'pausa', () => fuente.parar());
+    if (j?.estado === 'en_marcha' && !servidorTermino) yield boton('Pausar', 'pausa', () => fuente.parar());
     if (j?.estado === 'parada') yield boton('Seguir', 'seguir', () => fuente.seguir());
-    if (grabacion) for (const v of VELOCIDADES) yield h('button.discreto', { type: 'button', 'aria-pressed': String(v === velocidad), 'aria-label': `Velocidad ${v}`, onclick() { velocidad = v; fuente.acelerar(v); pintar(); } }, `×${v}`);
-    if (directo) yield boton('Base de datos', 'tabla', abrirTablas);
+    if (fuente.enlazada) yield boton('Base de datos', 'tabla', abrirTablas);
     yield boton(sonido.activo ? 'Con sonido' : 'Sin sonido', sonido.activo ? 'sonido' : 'silencio', () => sonido.alternar());
-    if (directo && estado.casos.length && j?.estado !== 'en_marcha') yield boton(Date.now() - preguntado < ESPERA_CONFIRMACION ? 'Pulsa otra vez para borrarlo todo' : 'Empezar de cero', 'atras', empezarDeCero);
+    if (estado.casos.length && j?.estado !== 'en_marcha') yield boton(Date.now() - preguntado < ESPERA_CONFIRMACION ? 'Pulsa otra vez para borrarlo todo' : 'Empezar de cero', 'atras', empezarDeCero);
   }
 
   function pintar() {
     // Se repinta con cada evento: hay que devolver el foco al mismo botón.
     const enfocado = [...zona.querySelectorAll('button')].indexOf(document.activeElement);
-    const nota = grabacion && h('p.nota-grabacion', null, `Grabación real del ${new Date(grabacion.creada).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}, con ${grabacion.modelo}.`);
-    zona.replaceChildren(h('div.pie-texto', null, resumen(estado.jornada), nota), h('div.botones', null, ...mandos(estado.jornada)));
+    zona.replaceChildren(h('div.pie-texto', null, resumen(estado.jornada)), h('div.botones', null, ...mandos(estado.jornada)));
     if (enfocado >= 0) zona.querySelectorAll('button')[enfocado]?.focus();
   }
 
   return {
     pintar,
-    grabando(g) { grabacion = g; },
     servidorEn(estadoReal) { servidorTermino = estadoReal === 'terminada'; },
     enfocar(accion) { zona.querySelector(`[data-accion=${accion}]`)?.focus(); },
   };

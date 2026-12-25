@@ -1,5 +1,6 @@
 //! Cada regla de la tabla de herramientas, contra la base y sin motor.
 
+use caseflow::agente;
 use caseflow::ajustes::Ajustes;
 use caseflow::bd::Almacen;
 use caseflow::caos::{self, Peticion};
@@ -105,7 +106,7 @@ impl Mesa {
     }
 
     fn responder(&self) -> Respuesta {
-        let mensaje = "Hola, ya está gestionado. Payico, de Casa Bruma.";
+        let mensaje = "Hola, ya está gestionado. Mateo, de Casa Bruma.";
         self.usar(
             "responder_cliente",
             json!({ "mensaje": mensaje, "idioma": "es" }),
@@ -340,7 +341,16 @@ fn tras_la_decisión_de_una_persona_no_hay_segunda_escalada() {
         .expect("decidir y retomar");
     mesa.consultar();
     rechazada(&mesa.escalar(100), "ya_decidido");
+    // El aviso de antes de la firma no se le presenta como respuesta: creería que ya ha terminado.
+    let encargo = || {
+        mesa.almacen
+            .leer(|c| agente::encargo(c, mesa.caso))
+            .expect("encargo")
+    };
+    let hecho = |texto: &str| texto.contains(r#""herramienta":"responder_cliente""#);
+    assert!(encargo().contains("falta_por_hacer") && !hecho(&encargo()));
     assert!(mesa.responder().ok, "tras decidir toca escribir otra vez");
+    assert!(!encargo().contains("falta_por_hacer") && hecho(&encargo()));
     assert_eq!(mesa.numero("SELECT COUNT(*) FROM aprobaciones"), 1);
     assert_eq!(mesa.numero("SELECT COUNT(*) FROM reembolsos"), 1);
 }

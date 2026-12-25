@@ -1,4 +1,3 @@
-import { abrirJornada, listarJornadas } from '../fuente/archivo.js';
 import { duracion, h, numero } from './dom.js';
 
 const segundos = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -6,7 +5,7 @@ const segundos = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maxi
 /** Dibuja en qué se va el tiempo de un caso real: pensar (modelo) frente a hacer (servidor). */
 export async function pintarCronometro(zona, texto) {
   try {
-    const [primera] = await listarJornadas(), { eventos } = await abrirJornada(primera);
+    const { eventos } = await (await fetch(`${import.meta.env.BASE_URL}jornada-medida.json`)).json();
     const cerrado = eventos.find((e) => e.tipo === 'caso.resuelto' && eventos.some((x) => x.caso === e.caso && x.datos.cambios?.length));
     const caso = eventos.find((e) => e.tipo === 'caso.entrado' && e.caso === cerrado.caso).datos.caso;
     const suyos = eventos.filter((e) => e.caso === cerrado.caso);
@@ -19,7 +18,7 @@ export async function pintarCronometro(zona, texto) {
       anterior = fin;
     }
     const servidor = filas.reduce((a, f) => a + f.e.datos.ms, 0);
-    texto.textContent = `El caso de ${caso.cliente.nombre}, «${caso.asunto}», en una jornada grabada. Tardó ${duracion(total)}, casi todo pensando el modelo. Las ${filas.length} operaciones del servidor sumaron ${servidor < 1 ? 'menos de 1 ms' : `${numero(servidor)} ms`}.`;
+    texto.textContent = `El caso de ${caso.cliente.nombre}, «${caso.asunto}», en una jornada real. Tardó ${duracion(total)}, casi todo pensando el modelo. Las ${filas.length} operaciones del servidor sumaron ${servidor < 1 ? 'menos de 1 ms' : `${numero(servidor)} ms`}.`;
     zona.replaceChildren(h('p.leyenda', null, h('span', null, h('i.muestra', { 'aria-hidden': 'true' }), 'El modelo piensa el paso siguiente'), h('span', null, h('i.golpe', { 'aria-hidden': 'true' }), 'El servidor lo ejecuta, en menos de 1 ms')), h('ol.crono', null, filas.map(({ e, desde, piensa }) => {
       const barra = h('span.barra-crono', { 'aria-hidden': 'true' }), carril = h('span.carril', null, barra, h('i.golpe', { 'aria-hidden': 'true' }));
       carril.style.setProperty('--desde', `${(desde / total) * 100}%`);

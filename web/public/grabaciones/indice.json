@@ -1,5 +1,0 @@
-[
-  { "archivo": "uno-de-cada.json", "nombre": "Uno de cada", "descripcion": "Diez casos distintos en siete idiomas, con una trampa y una firma. Dura 2 min 44 s." },
-  { "archivo": "rebajas.json", "nombre": "Rebajas de enero", "descripcion": "Tallas que no quedan bien, tallas agotadas y tres clientes a los que hay que decir que no. Dura 2 min 58 s." },
-  { "archivo": "camion.json", "nombre": "Se ha perdido un camión", "descripcion": "Siete paquetes parados a la vez, dos direcciones mal y unas botas de 119 €. Dura 2 min 58 s." }
-]

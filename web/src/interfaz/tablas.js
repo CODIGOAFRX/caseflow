@@ -8,7 +8,7 @@ export function crearTablas(dialogo, { fuente, avisar }) {
   let actual = TABLAS[0];
   const pestanas = h('div.pestanas', { role: 'group', 'aria-label': 'Tablas' }), cuerpo = h('div.tabla', { tabindex: '0', role: 'region', 'aria-label': 'Contenido de la tabla' });
   dialogo.append(h('header', null, h('h1', { id: 'titulo-tablas' }, 'Base de datos'), h('button.cerrar', { type: 'button', 'aria-label': 'Cerrar', onclick: () => dialogo.close() }, icono('cerrar'))),
-    h('p.entradilla', null, 'Lo que hay guardado en este instante. Puede ir un paso por delante de la oficina: Payico tarda más en llegar andando.'), pestanas, cuerpo);
+    h('p.entradilla', null, 'Lo que hay guardado en este instante. Puede ir un paso por delante de la oficina: Mateo tarda más en llegar andando.'), pestanas, cuerpo);
 
   pestanas.append(...TABLAS.map((t) => h('button.chip', { type: 'button', dataset: { tabla: t }, onclick: () => ver(t) }, t)));
 

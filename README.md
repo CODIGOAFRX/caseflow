@@ -2,16 +2,16 @@
 
 Una oficina en la que se ve trabajar a un agente de atención al cliente.
 
-Pulsas **Caos**, entran diez casos de una tienda de ropa ficticia y Payico, un monigote con gafas y bufanda, se pone con ellos: busca el pedido en el archivo, repasa las normas, aparta una talla en el almacén, escribe al cliente en su idioma y toca la campana. Cada movimiento sale de una operación que ya ha ocurrido en la base de datos.
+Pulsas **Caos**, entran diez casos de una tienda de ropa ficticia y Mateo, un monigote con gafas y bufanda, se pone con ellos: busca el pedido en el archivo, repasa las normas, aparta una talla en el almacén, escribe al cliente en su idioma y toca la campana. Cada movimiento sale de una operación que ya ha ocurrido en la base de datos.
 
 ![La oficina de CaseFlow durante una jornada](docs/oficina.webp)
 
-- **Verlo sin instalar nada:** [pedrogomez.dev/proyecto/caseflow](https://www.pedrogomez.dev/proyecto/caseflow/). Reproduce jornadas reales grabadas.
+- **La oficina:** [pedrogomez.dev/proyecto/caseflow](https://www.pedrogomez.dev/proyecto/caseflow/). Se conecta al CaseFlow que tengas abierto en tu ordenador y trabaja con tu ChatGPT.
 - **Entenderlo paso a paso:** [Cómo funciona](https://www.pedrogomez.dev/proyecto/caseflow/como-funciona/).
 
 ## La idea
 
-El modelo decide y el servidor manda. Payico es un modelo de OpenAI con once herramientas de negocio («consulta el pedido», «emite un reembolso»). No ve la base de datos ni tiene terminal, archivos o internet. Pide una operación y el servidor, en Rust, comprueba las normas, la ejecuta en una transacción y guarda el evento que la pantalla representa después.
+El modelo decide y el servidor manda. Mateo es un modelo de OpenAI con once herramientas de negocio («consulta el pedido», «emite un reembolso»). No ve la base de datos ni tiene terminal, archivos o internet. Pide una operación y el servidor, en Rust, comprueba las normas, la ejecuta en una transacción y guarda el evento que la pantalla representa después.
 
 ```
  Navegador  ── órdenes, HTTP ──►  Servidor Rust  ── casos ─────────►  codex app-server ──► OpenAI
@@ -39,7 +39,7 @@ npm --prefix web run build
 cargo run --release -- --abrir
 ```
 
-Se abre <http://127.0.0.1:4310>. Si el equipo no tiene sesión de Codex, la web enseña un botón para entrar con ChatGPT. El consumo sale de tu plan; una jornada de diez casos se ve en los límites que enseña la propia web.
+Se abre <http://127.0.0.1:4310>. También puedes dejarlo abierto y usarlo desde [la web publicada](https://www.pedrogomez.dev/proyecto/caseflow/), en Chrome o Edge. Si el equipo no tiene sesión de Codex, la web enseña un botón para entrar con ChatGPT. El consumo sale de tu plan; una jornada de diez casos se ve en los límites que enseña la propia web.
 
 Para probarlo sin gastar, hay un doble que habla el mismo protocolo:
 
@@ -56,9 +56,9 @@ CASEFLOW_CODEX=pruebas/codex-falso.mjs cargo run
 | `src/motor/` | La conversación con `codex app-server` por JSON-RPC |
 | `src/api/` | HTTP, SSE y la protección del servidor local |
 | `src/caos/` | El generador de casos, en siete idiomas |
-| `src/agente/instrucciones.md` | Lo que sabe Payico |
+| `src/agente/instrucciones.md` | Lo que sabe Mateo |
 | `web/src/oficina/` | La escena, el personaje y el director que convierte eventos en movimiento |
-| `web/src/fuente/` | De dónde llegan los eventos: el servidor o una grabación |
+| `web/src/fuente/` | La conexión con el servidor: órdenes y eventos |
 | `docs/CONTRATO.md` | El contrato entre las piezas, escrito antes que el código |
 
 ## Pruebas
@@ -73,7 +73,8 @@ npm --prefix web test           # rutas de la oficina y estado de la pantalla
 - **Codex app-server y no la API de pago.** Quería conectar mi agente de ChatGPT de verdad. Los GPT personalizados no se pueden llamar desde fuera y los agentes de empresa se lanzan, pero su API no devuelve la respuesta. `isolatedDynamicTools` deja al modelo sólo con las herramientas de la tienda.
 - **SQLite y no PostgreSQL.** Escribe un único proceso y la demo tiene que arrancar sola. Con varios servidores cambiaría.
 - **Un agente y no cinco.** Cada paso depende del anterior; repartirlos añade coste y malentendidos.
-- **Grabaciones en la web pública.** OpenAI permite usar la sesión de ChatGPT en una aplicación local, no en un servicio abierto a otras personas.
+- **La web publicada se conecta a tu ordenador.** OpenAI permite usar la sesión de ChatGPT en una aplicación local, no en un servicio abierto a otras personas. La página no lleva agente dentro: habla con `127.0.0.1:4310` si se lo pides y el navegador te da permiso.
+- **GPT-6.2 Sol por defecto.** Resuelve estos casos y cuesta la cuarta parte que el modelo grande. Se cambia pulsando «ChatGPT conectado».
 
 `isolatedDynamicTools` y `dynamicTools` son funciones experimentales de Codex. Por eso la versión está fijada en `package.json`.
 

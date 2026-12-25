@@ -1,7 +1,7 @@
 import { cierreAlPulsarFuera, h, icono } from './dom.js';
 
 /** El panel del botón Caos: qué entra, cuánto y en qué idiomas. */
-export function crearCaos(dialogo, { fuente, avisar, alSoltar }) {
+export function crearCaos(dialogo, { fuente, avisar }) {
   cierreAlPulsarFuera(dialogo);
   let catalogo, cantidades = {}, idiomas;
   const total = () => Object.values(cantidades).reduce((a, b) => a + b, 0);
@@ -40,10 +40,10 @@ export function crearCaos(dialogo, { fuente, avisar, alSoltar }) {
 
   async function lanzar(accion, boton) {
     boton.disabled = true;
-    try { await accion(); dialogo.close(); alSoltar(); } catch (e) { avisar(e.message); } finally { boton.disabled = false; }
+    try { await accion(); dialogo.close(); } catch (e) { avisar(e.message); } finally { boton.disabled = false; }
   }
 
-  function montarDirecto() {
+  function montar() {
     const enviarPropio = h('button.boton', { type: 'submit' }, 'Enviar este mensaje');
     dialogo.replaceChildren(
       h('header', null, h('h1', { id: 'titulo-caos' }, 'Caos'), h('button.cerrar', { type: 'button', 'aria-label': 'Cerrar', onclick: () => dialogo.close() }, icono('cerrar'))),
@@ -56,35 +56,17 @@ export function crearCaos(dialogo, { fuente, avisar, alSoltar }) {
     propio.minLength = 10;
   }
 
-  async function botonesDeJornada() {
-    return h('div.jornadas', null, (await fuente.jornadas()).map((j) => h('button.jornada', { type: 'button', onclick() { dialogo.close(); alSoltar(j); } }, h('b', null, j.nombre), h('span', null, j.descripcion))));
-  }
-
-  async function montarGrabacion() {
-    dialogo.replaceChildren(
-      h('header', null, h('h1', { id: 'titulo-caos' }, 'Caos'), h('button.cerrar', { type: 'button', 'aria-label': 'Cerrar', onclick: () => dialogo.close() }, icono('cerrar'))),
-      h('p.entradilla', null, 'Son jornadas reales de Payico, grabadas evento a evento. En el ordenador de Pedro el agente trabaja en directo y aquí se elige qué entra.'),
-      await botonesDeJornada());
-  }
-
   return {
-    /** En la web pública, las jornadas también se eligen desde el panel vacío. */
-    async ofrecerEn(zona) {
-      zona.replaceChildren(h('p.grande', null, 'Payico es un agente de IA. Atiende a los clientes de Casa Bruma, una tienda de ropa inventada.'), h('p', null, 'Elige una jornada y mira cómo la resolvió. Son grabaciones reales.'), await botonesDeJornada());
-    },
     async abrir() {
       try {
-        if (fuente.modo === 'grabacion') await montarGrabacion();
-        else {
-          if (!catalogo) {
-            catalogo = await fuente.catalogo();
-            cantidades = repartos['Uno de cada']();
-            idiomas = new Set(catalogo.idiomas.map((i) => i.codigo));
-            montarDirecto();
-          }
-          pintar();
-          pintarIdiomas();
+        if (!catalogo) {
+          catalogo = await fuente.catalogo();
+          cantidades = repartos['Uno de cada']();
+          idiomas = new Set(catalogo.idiomas.map((i) => i.codigo));
+          montar();
         }
+        pintar();
+        pintarIdiomas();
         dialogo.showModal();
       } catch (e) { avisar(e.message); }
     },

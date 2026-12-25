@@ -2,7 +2,7 @@ import '@fontsource-variable/hanken-grotesk';
 import './estilos/base.css';
 import './estilos/oficina.css';
 import { Vector3 } from 'three';
-import { fuente } from '#fuente';
+import { fuente } from './fuente/servidor.js';
 import { crearCaos } from './interfaz/caos.js';
 import { crearPanelCasos } from './interfaz/casos.js';
 import { h, icono } from './interfaz/dom.js';
@@ -60,26 +60,14 @@ const director = crearDirector({
 const motor = crearMotor($('#motor'), { fuente, avisar, refrescar: refrescarMotor });
 let conectado = true;
 async function refrescarMotor() {
-  if (fuente.modo !== 'directo') return;
+  if (!fuente.enlazada) return;
   try { const f = await fuente.estado(); motor.pintar(f.motor, f.ajustes); pintarVacio(f.motor); if (!f.jornada && estado.jornada && !director.atrasados) cargar(f); } catch { motor.pintar({ estado: 'error' }); }
 }
 
-const caos = crearCaos($('#caos'), {
-  fuente, avisar,
-  async alSoltar(jornada) {
-    if (!jornada) return;
-    try {
-      const { grabacion: g, empezar } = await fuente.reproducir(jornada);
-      pie.grabando(g);
-      estado.cargar({});
-      director.restaurar();
-      empezar();
-    } catch (e) { avisar(e.message); }
-  },
-});
+const caos = crearCaos($('#caos'), { fuente, avisar });
 const botonCaos = $('#abrir-caos');
 botonCaos.prepend(icono('rayo'));
-botonCaos.addEventListener('click', () => { sonido.despertar(); caos.abrir(); });
+botonCaos.addEventListener('click', async () => { sonido.despertar(); if (fuente.enlazada || await enlazar()) caos.abrir(); });
 addEventListener('pointerdown', () => sonido.despertar(), { once: true });
 // El navegador para las animaciones en una pestaña oculta: al volver se enseña el presente, no lo atrasado.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && director.atrasados > 4) director.ponerseAlDia(); });
@@ -87,12 +75,20 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && di
 $('#tablas').addEventListener('close', () => pie.enfocar('tabla'));
 
 function pintarVacio(m) {
-  if (fuente.modo === 'grabacion') return caos.ofrecerEn(panel.vacio);
   const sin = m?.estado === 'sin_sesion';
   panel.vacio.replaceChildren(
-    h('p.grande', null, sin ? 'Payico aún no puede entrar.' : 'Payico es un agente de IA. Atiende a los clientes de Casa Bruma, una tienda de ropa inventada.'),
+    h('p.grande', null, sin ? 'Mateo aún no puede entrar.' : 'Mateo es un agente de IA. Atiende a los clientes de Casa Bruma, una tienda de ropa inventada.'),
     h('p', null, sin ? 'Conecta tu cuenta de ChatGPT, arriba a la derecha. Se abre la página de OpenAI y al terminar vuelves aquí.'
       : 'Ahora está con el café. Pulsa Caos para que entren casos: se pone con ellos sin que le digas nada.'));
+}
+
+/** La web publicada, antes de encontrar un CaseFlow abierto en este ordenador. */
+function pintarPuerta() {
+  panel.vacio.replaceChildren(
+    h('p.grande', null, 'Mateo trabaja en directo, desde tu ordenador.'),
+    h('p', null, 'Es un agente de IA que atiende una tienda de ropa inventada. Esta página se conecta a CaseFlow, la aplicación que lo pone a trabajar con tu cuenta de ChatGPT. Aquí no hay nada grabado.'),
+    h('button.boton.principal', { type: 'button', onclick: enlazar }, 'Conectar mi ChatGPT'),
+    h('p.nota', null, '¿No tienes la aplicación? ', h('a', { href: 'https://github.com/CODIGOAFRX/caseflow#arrancarlo' }, 'Instálala desde GitHub'), '. Hace falta un ordenador y una cuenta de ChatGPT con Codex.'));
 }
 
 const voz = $('#voz');
@@ -103,7 +99,6 @@ function anunciar(e) {
 }
 
 async function cargar(foto) {
-  if (fuente.modo !== 'directo') return;
   estado.cargar(foto ?? await fuente.estado());
   director.restaurar();
 }
@@ -111,7 +106,7 @@ async function cargar(foto) {
 const cabeza = new Vector3();
 function colocarGlobo() {
   if (globo.hidden) return;
-  oficina.payico.raiz.getWorldPosition(cabeza);
+  oficina.personaje.raiz.getWorldPosition(cabeza);
   cabeza.y += 2.55;
   cabeza.project(oficina.camara);
   const medio = globo.offsetWidth / 2 + 12, limite = estrecho.matches ? innerWidth : $('#casos').offsetLeft;
@@ -141,7 +136,18 @@ function fotograma(ahora) {
 }
 requestAnimationFrame(fotograma);
 
-try {
+let intentando = null;
+/** Se une al servidor y pinta lo que haya. Dice si lo ha conseguido. */
+function enlazar({ callado = false } = {}) {
+  intentando ??= unir().then(() => true, (e) => {
+    if (!callado) avisar(e.message);
+    if (fuente.remota) pintarPuerta(); else pintarVacio();
+    return false;
+  }).finally(() => { intentando = null; });
+  return intentando;
+}
+
+async function unir() {
   const foto = await fuente.abrir({
     alEvento(e) {
       if (e.tipo.startsWith('jornada.')) pie.servidorEn(e.tipo.slice('jornada.'.length));
@@ -149,10 +155,21 @@ try {
     },
     alConectar(si) { if (si !== conectado) { conectado = si; if (si) aviso.hidden = true; else avisar('Se ha cortado la conexión con el servidor. Se reintenta sola.'); } if (si) refrescarMotor(); },
   });
+  aviso.hidden = true;
   estado.cargar(foto);
   pie.servidorEn(foto.jornada?.estado);
   director.restaurar();
   motor.pintar(foto.motor, foto.ajustes);
   pintarVacio(foto.motor);
-  if (fuente.modo === 'directo') setInterval(refrescarMotor, 6000);
-} catch (e) { avisar(e.message); pintarVacio(); }
+  pie.pintar();
+  setInterval(refrescarMotor, 6000);
+}
+
+if (fuente.esperaPermiso) {
+  estado.cargar({});
+  pintarPuerta();
+} else {
+  await enlazar({ callado: fuente.remota });
+  // Quien ya se conectó una vez abre la aplicación y, al volver aquí, la encuentra sola.
+  addEventListener('focus', () => { if (!fuente.enlazada) enlazar({ callado: true }); });
+}

@@ -58,7 +58,7 @@ export function crearMobiliario(tema) {
   };
   const hueco = ventana(1.75);
 
-  // Mesa de Payico.
+  // Mesa de Mateo.
   const mesa = grupo(
     caja(3.1, 0.1, 1.35, m.madera, 0, 0.93, 0, 0.05), caja(0.72, 0.8, 1.1, m.principal, 1.1, 0.1, 0, 0.05),
     caja(0.6, 0.03, 0.03, m.claro, 1.1, 0.7, 0.57, 0.01), caja(0.6, 0.03, 0.03, m.claro, 1.1, 0.42, 0.57, 0.01),

@@ -29,7 +29,6 @@ export function crearMotor(zona, { fuente, avisar, refrescar }) {
 
   return {
     pintar(m, ajustes) {
-      if (fuente.modo === 'grabacion') return zona.replaceChildren();
       const estado = m?.estado ?? 'arrancando';
       if (estado === 'sin_sesion') {
         if (dibujado !== estado) zona.replaceChildren(h('button.boton', { type: 'button', onclick: conectar }, 'Conectar ChatGPT'));

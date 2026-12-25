@@ -5,7 +5,7 @@ import { camino, ZONAS } from '../src/oficina/rutas.js';
 // Huella en el suelo de lo que no pega a la pared: [x mínima, x máxima, z mínima, z máxima].
 const MUEBLES = { mesa: [-1.55, 1.55, 0.28, 1.62], bandeja: [1.68, 2.62, 0.55, 1.35], caja: [5.2, 6.3, -0.75, 1.45], embalar: [-5.9, -2.9, 3.78, 4.92], firmas: [-6.78, -5.52, -0.35, 1.75], campana: [3.33, 4.17, 3.33, 4.17] };
 
-test('Payico llega de cualquier zona a cualquier otra sin atravesar muebles', () => {
+test('Mateo llega de cualquier zona a cualquier otra sin atravesar muebles', () => {
   const nombres = Object.keys(ZONAS);
   for (const a of nombres) for (const b of nombres) {
     if (a === b) continue;

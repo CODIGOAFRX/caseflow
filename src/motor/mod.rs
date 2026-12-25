@@ -80,10 +80,15 @@ pub struct Informe {
     pub modelos: Vec<Modelo>,
 }
 
+/// El de siempre: resuelve estos casos y cuesta la cuarta parte que el grande.
+const MODELO_PREFERIDO: &str = "gpt-6.2-sol";
+
 impl Informe {
+    /// El preferido si la cuenta lo tiene; si no, el que recomiende OpenAI.
     pub fn modelo_predeterminado(&self) -> Option<&str> {
-        let elegido = self.modelos.iter().find(|m| m.predeterminado);
-        elegido
+        let preferido = self.modelos.iter().find(|m| m.id == MODELO_PREFERIDO);
+        preferido
+            .or_else(|| self.modelos.iter().find(|m| m.predeterminado))
             .or_else(|| self.modelos.first())
             .map(|m| m.id.as_str())
     }

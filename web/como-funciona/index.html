@@ -14,7 +14,7 @@
 <meta property="og:description" content="El recorrido de un caso, paso a paso: del mensaje del cliente a la campana, con el agente, las normas, la base de datos y la firma humana.">
 <meta property="og:url" content="https://www.pedrogomez.dev/proyecto/caseflow/como-funciona/">
 <meta property="og:image" content="https://www.pedrogomez.dev/proyecto/caseflow/og.jpg">
-<meta property="og:image:alt" content="La oficina de Payico durante una jornada, con la lista de casos y una firma pendiente">
+<meta property="og:image:alt" content="La oficina de Mateo durante una jornada, con la lista de casos y una firma pendiente">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icono.svg" type="image/svg+xml">
 <script type="module" src="/src/como-funciona.js"></script>
@@ -34,7 +34,7 @@
   <section class="capitulo portada">
     <div class="texto">
       <h1>Qué pasa desde que escribe un cliente hasta que suena la campana</h1>
-      <p class="entrada">Payico es un modelo de OpenAI con once herramientas. Decide qué hacer, pero no toca nada: lo pide, y un servidor escrito en Rust comprueba si puede. Baja y acompáñalo en un caso.</p>
+      <p class="entrada">Mateo es un modelo de OpenAI con once herramientas. Decide qué hacer, pero no toca nada: lo pide, y un servidor escrito en Rust comprueba si puede. Baja y acompáñalo en un caso.</p>
       <ul class="indice" aria-label="En esta página"><li><a href="#piezas">Las piezas</a></li><li><a href="#cronometro">Un caso cronometrado</a></li><li><a href="#decisiones">Las decisiones</a></li><li><a href="#preguntas">Preguntas difíciles</a></li><li><a href="#hecho">Cómo se hizo</a></li></ul>
     </div>
   </section>
@@ -46,7 +46,7 @@
       <pre translate="no"><code>POST /api/caos
 { "casos": { "talla": 2, "perdido": 1, "trampa": 1 },
   "idiomas": ["es", "fr", "ca"] }</code></pre>
-      <p>Los casos quedan en cola. Payico los coge de uno en uno, primero los urgentes. No hay que pedirle nada por chat.</p>
+      <p>Los casos quedan en cola. Mateo los coge de uno en uno, primero los urgentes. No hay que pedirle nada por chat.</p>
     </div>
   </section>
 
@@ -55,7 +55,7 @@
       <h2>Cada caso estrena conversación</h2>
       <p>El servidor habla con <code>codex app-server</code>, el programa oficial de OpenAI que usa la sesión de ChatGPT del ordenador. Por cada caso abre un hilo nuevo y vacío.</p>
       <pre translate="no"><code>thread/start
-{ "model": "gpt-6.3-astra",
+{ "model": "gpt-6.2-sol",
   "ephemeral": true,
   "isolatedDynamicTools": true,
   "environments": [],
@@ -71,7 +71,7 @@
       <pre translate="no"><code>item/tool/call
 { "tool": "consultar_pedido",
   "arguments": { "pedido": "CB-1048" } }</code></pre>
-      <p>El servidor busca, contesta con lo justo y guarda dos eventos: lo que se pidió y lo que salió. Con el segundo, Payico cierra el cajón y sigue.</p>
+      <p>El servidor busca, contesta con lo justo y guarda dos eventos: lo que se pidió y lo que salió. Con el segundo, Mateo cierra el cajón y sigue.</p>
     </div>
   </section>
 
@@ -103,15 +103,15 @@ COMMIT;</code></pre>
   <section class="capitulo">
     <div class="texto">
       <h2>A partir de 100 €, pregunta</h2>
-      <p>El servidor no deja que el agente devuelva solo más de 100 €. Payico deja el papel en la mesa de firmas y sigue con el siguiente caso: no se queda esperando.</p>
-      <p>Si alguien aprueba, el servidor hace el reembolso con esa firma. Si alguien rechaza, no se mueve un céntimo. En los dos casos Payico vuelve, le cuenta al cliente lo decidido y cierra.</p>
+      <p>El servidor no deja que el agente devuelva solo más de 100 €. Mateo deja el papel en la mesa de firmas y sigue con el siguiente caso: no se queda esperando.</p>
+      <p>Si alguien aprueba, el servidor hace el reembolso con esa firma. Si alguien rechaza, no se mueve un céntimo. En los dos casos Mateo vuelve, le cuenta al cliente lo decidido y cierra.</p>
     </div>
   </section>
 
   <section class="capitulo">
     <div class="texto">
       <h2>La pantalla se entera después</h2>
-      <p>Cada evento guardado sale hacia el navegador por SSE, con su número. Payico se mueve porque ha llegado un evento, y la campana suena porque el caso ya está cerrado en la base de datos.</p>
+      <p>Cada evento guardado sale hacia el navegador por SSE, con su número. Mateo se mueve porque ha llegado un evento, y la campana suena porque el caso ya está cerrado en la base de datos.</p>
       <pre translate="no"><code>id: 214
 data: { "tipo": "caso.resuelto", "caso": 6,
         "datos": { "resultado": "resuelto", … } }</code></pre>
@@ -134,7 +134,7 @@ data: { "tipo": "caso.resuelto", "caso": 6,
 
 <section class="bloque" id="cronometro">
   <h2>Un caso cronometrado</h2>
-  <p class="entrada" id="cronometro-texto">Los tiempos salen de una jornada real grabada.</p>
+  <p class="entrada" id="cronometro-texto">Los tiempos salen de una jornada real.</p>
   <div id="cronometro-grafico"></div>
 </section>
 
@@ -145,21 +145,21 @@ data: { "tipo": "caso.resuelto", "caso": 6,
     <article><h3>Herramientas de negocio en vez de acceso a la base</h3><p>«Emite un reembolso de 30 €» se puede validar, limitar y apuntar con nombre y motivo. «Ejecuta este SQL», no. Once verbos concretos también gastan menos tokens que explicar un esquema entero.</p></article>
     <article><h3>SQLite en vez de PostgreSQL</h3><p>Hay un único proceso que escribe y la demo tiene que arrancar sin instalar nada. Con varios servidores o varios agentes a la vez, cambiaría a PostgreSQL, y el resto del diseño se quedaría igual.</p></article>
     <article><h3>SSE en vez de WebSocket</h3><p>Los eventos van en un solo sentido, y SSE trae de serie la reconexión con el último número recibido. Las órdenes van por HTTP normal.</p></article>
-    <article><h3>Un agente en vez de cinco</h3><p>Un caso de tienda son cinco u ocho pasos seguidos, cada uno depende del anterior. Repartirlo entre agentes añadiría coste y malentendidos. Si hiciera falta ir más rápido, pondría más Payicos en paralelo, uno por caso: habría que cambiar cómo se reparte la cola, no las herramientas.</p></article>
-    <article><h3>Grabaciones reales en la web pública</h3><p>OpenAI permite usar la sesión de ChatGPT en una aplicación local, no en una web abierta a otras personas. La versión pública reproduce jornadas verdaderas con sus tiempos y lo dice en pantalla. Sólo acorta la espera de las firmas.</p></article>
+    <article><h3>Un agente en vez de cinco</h3><p>Un caso de tienda son cinco u ocho pasos seguidos, cada uno depende del anterior. Repartirlo entre agentes añadiría coste y malentendidos. Si hiciera falta ir más rápido, pondría más agentes en paralelo, uno por caso: habría que cambiar cómo se reparte la cola, no las herramientas.</p></article>
+    <article><h3>La web se conecta a tu ordenador</h3><p>OpenAI permite usar la cuenta de ChatGPT en una aplicación local, no en una web abierta a otras personas. Por eso la página publicada no lleva agente dentro: se conecta al CaseFlow que tengas abierto, con permiso del navegador, y trabaja con tu cuenta. El servidor sólo acepta órdenes de esta web y de la suya propia.</p></article>
   </div>
 </section>
 
 <section class="bloque" id="preguntas">
   <h2>Preguntas difíciles</h2>
   <div class="preguntas">
-    <details name="p"><summary>¿Cómo sé que la animación no está preparada?</summary><p>En la versión que corre en un portátil, escribe tú un mensaje en el panel de Caos: no hay guion posible para una frase que acabas de inventar. Después abre la base de datos y busca el cambio.</p><p>En la web pública, abre cualquier caso y pulsa «Ver los datos» en un paso: es la respuesta del servidor, sin retocar. Las grabaciones completas están en el repositorio.</p></details>
+    <details name="p"><summary>¿Cómo sé que la animación no está preparada?</summary><p>Conecta tu ChatGPT y escribe tú un mensaje en el panel de Caos: no hay guion posible para una frase que acabas de inventar. Después abre la base de datos y busca el cambio.</p><p>Abre también cualquier caso y pulsa «Ver los datos» en un paso: es la respuesta del servidor, sin retocar.</p></details>
     <details name="p"><summary>¿Y si un cliente intenta manipular al agente?</summary><p>Uno de los diez casos lo intenta. El modelo suele darse cuenta, pero la seguridad no depende de eso. El servidor sólo deja reembolsar si hay un cobro duplicado o una devolución por defecto registrada, nunca más de lo pagado, y por encima de 100 € hace falta una firma. ¿Podrían convencerlo de que una prenda buena llegó rota? Sí, como a una persona. Pero el daño máximo es el precio de esa prenda, y queda apuntado.</p></details>
     <details name="p"><summary>¿Qué pasa si el modelo se cae a mitad de un caso?</summary><p>El servidor relanza el proceso y repite el caso una vez, con una conversación nueva. Lo que ya estaba hecho sigue en la base de datos, y las normas impiden pagar dos veces o mandar dos correos. Si vuelve a fallar, el caso queda como sin resolver, con el motivo y un botón para intentarlo otra vez.</p></details>
     <details name="p"><summary>¿Y si no cierra el caso?</summary><p>Se le recuerda una vez. Si sigue sin cerrarlo, pasa a una persona. También hay un tope de tiempo y de operaciones por caso, para que nunca se quede dando vueltas.</p></details>
     <details name="p"><summary>¿Qué cambiarías para llevarlo a producción?</summary><p>API de OpenAI con clave propia, PostgreSQL, varios trabajadores leyendo de la cola, permisos por persona en las firmas y una batería de casos de evaluación que se pase con cada cambio de modelo o de instrucciones. Las herramientas, las normas y los eventos se quedarían como están.</p></details>
     <details name="p"><summary>¿Cómo medirías si lo hace bien?</summary><p>Porcentaje de casos resueltos sin persona, rechazos del servidor por caso, tiempo y tokens por tipo de caso, y una muestra revisada a mano de respuestas. Casi todo sale ya del registro de eventos.</p></details>
-    <details name="p"><summary>¿Cuánto gasta?</summary><p>En las jornadas grabadas, unos 12.000 tokens por caso. Casi todo es el contexto que se vuelve a leer en cada paso: las instrucciones, las once herramientas y lo consultado. Por eso cada caso empieza de cero y las respuestas del servidor llevan sólo los campos necesarios. Lo siguiente que haría es agrupar las dos primeras consultas en una.</p></details>
+    <details name="p"><summary>¿Cuánto gasta?</summary><p>En la jornada que he medido, unos 12.000 tokens por caso. Casi todo es el contexto que se vuelve a leer en cada paso: las instrucciones, las once herramientas y lo consultado. Por eso cada caso empieza de cero y las respuestas del servidor llevan sólo los campos necesarios. Lo siguiente que haría es agrupar las dos primeras consultas en una.</p></details>
   </div>
 </section>
 
