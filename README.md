@@ -68,6 +68,8 @@ CASEFLOW_OPENAI=http://127.0.0.1:4398 CASEFLOW_NAVEGADOR=pruebas/navegador-falso
 CASEFLOW_CLAUDE=pruebas/claude-falso.mjs CASEFLOW_AGY=pruebas/agy-falso.mjs CASEFLOW_DATOS=datos/ensayo cargo run
 ```
 
+La oficina se gira arrastrando con el ratón o el dedo, y con doble clic vuelve a su sitio. De serie va en modo oscuro; el botón del sol la pone de día.
+
 ## Dónde está cada cosa
 
 | Carpeta | Qué hay |

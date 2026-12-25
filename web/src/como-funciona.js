@@ -5,7 +5,8 @@ import { crearEscena } from './oficina/escena.js';
 import { camino, puesto } from './oficina/rutas.js';
 import { pintarCronometro } from './interfaz/cronometro.js';
 import { pintarEsquema } from './interfaz/esquema.js';
-import { tema } from './tema.js';
+import { h, icono } from './interfaz/dom.js';
+import { modo, tema } from './tema.js';
 
 const menosMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 const estrecho = matchMedia('(max-width: 860px)');
@@ -85,6 +86,17 @@ function fotograma(ahora) {
 }
 function pedir() { pedido ||= requestAnimationFrame(fotograma); }
 new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) { antes = performance.now(); pedir(); } }, { rootMargin: '100px' }).observe(recorrido);
+
+const botonModo = h('button.discreto.suelto', { type: 'button', onclick: () => modo.alternar() });
+function pintarModo() {
+  const etiqueta = modo.claro ? 'Modo oscuro' : 'Modo claro';
+  botonModo.title = etiqueta;
+  botonModo.setAttribute('aria-label', etiqueta);
+  botonModo.replaceChildren(icono(modo.claro ? 'luna' : 'sol'));
+}
+pintarModo();
+document.querySelector('#repo').before(botonModo);
+modo.alCambiar(() => { oficina.vestir(); pintarModo(); pedir(); });
 
 pintarEsquema(document.querySelector('#esquema'));
 pintarCronometro(document.querySelector('#cronometro-grafico'), document.querySelector('#cronometro-texto'));

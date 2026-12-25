@@ -26,7 +26,8 @@ function malla(geometria, mat, x, y, z) {
 /** Caja de cantos redondeados. `y` es la base, no el centro: así se apoyan unas en otras sin cuentas. */
 export function caja(ancho, alto, fondo, mat, x = 0, y = 0, z = 0, radio = 0.04) {
   const r = Math.min(radio, ancho / 2.01, alto / 2.01, fondo / 2.01);
-  return malla(new RoundedBoxGeometry(ancho, alto, fondo, 3, r), mat, x, y + alto / 2, z);
+  // Cada canto, con los triángulos que se notan: hay cientos de cajas y la mayoría apenas redondea.
+  return malla(new RoundedBoxGeometry(ancho, alto, fondo, r >= 0.06 ? 3 : r > 0.02 ? 2 : 1, r), mat, x, y + alto / 2, z);
 }
 
 export function cilindro(radioArriba, radioAbajo, alto, mat, x = 0, y = 0, z = 0, lados = 28) {

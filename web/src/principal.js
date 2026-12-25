@@ -13,8 +13,9 @@ import { EQUIPO } from './equipo.js';
 import { crearEstado } from './estado.js';
 import { crearDirector } from './oficina/director.js';
 import { crearEscena } from './oficina/escena.js';
+import { crearMando } from './oficina/mando.js';
 import { sonido } from './sonido.js';
-import { tema } from './tema.js';
+import { modo, tema } from './tema.js';
 
 const $ = (s) => document.querySelector(s);
 const menosMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
@@ -36,6 +37,8 @@ function avisar(texto, enlace) {
 await document.fonts.load('700 20px "Hanken Grotesk Variable"').catch(() => {});
 const lienzo = $('#oficina');
 const oficina = crearEscena(lienzo, tema);
+const mando = crearMando(lienzo, oficina, () => menosMovimiento.matches);
+modo.alCambiar(() => { oficina.vestir(); pie.pintar(); });
 
 const estado = crearEstado((evento) => {
   oficina.muebles.tablero.refrescar(estado.casos);
@@ -47,7 +50,7 @@ const estado = crearEstado((evento) => {
 
 const panel = crearPanelCasos($('#casos'), { estado, fuente, avisar, recargar: () => cargar() });
 const tablas = crearTablas($('#tablas'), { fuente, avisar });
-const pie = crearPie($('#pie'), { estado, fuente, avisar, abrirTablas: () => tablas.abrir(), recargar: () => cargar() });
+const pie = crearPie($('#pie'), { estado, fuente, avisar, abrirTablas: () => tablas.abrir(), recargar: () => cargar(), girar: (sentido) => mando.paso(sentido) });
 // Un globo por persona: lo que está haciendo cada una.
 const globos = EQUIPO.map(({ id }) => {
   const g = h('div.globo', { hidden: true, dataset: { agente: id } }, h('b'), h('span'));
@@ -165,6 +168,7 @@ function fotograma(ahora) {
   antes = ahora;
   tiempo += dt;
   director.actualizar(dt);
+  mando.actualizar(dt);
   oficina.pintar(dt, menosMovimiento.matches ? 0 : tiempo);
   colocarGlobos();
   requestAnimationFrame(fotograma);

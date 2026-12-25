@@ -9,7 +9,7 @@ export const SUELO = { ancho: 14, fondo: 11 };
 const ALTO_PARED = 4.3;
 
 export function crearMobiliario(tema) {
-  const m = {
+  const roles = {
     suelo: material(tema.suelo), junta: material(tema.junta), pared: material(tema.pared), pared2: material(tema.pared2),
     zocalo: material(tema.zocalo), madera: material(tema.madera, { rugosidad: 0.6 }), maderaOscura: material(tema.maderaOscura, { rugosidad: 0.6 }),
     principal: material(tema.principal, { rugosidad: 0.55 }), segundo: material(tema.segundo, { rugosidad: 0.55 }), acento: material(tema.acento, { rugosidad: 0.5 }),
@@ -17,9 +17,15 @@ export function crearMobiliario(tema) {
     metal: material(0xc4c9d0, { rugosidad: 0.3, metal: 0.7 }), oro: material(0xf2b632, { rugosidad: 0.24, metal: 0.75 }),
     hoja: material(tema.hoja), hojaOscura: material(tema.hojaOscura), papel: material(0xffffff), alfombra: material(tema.alfombra, { rugosidad: 1 }), alfombra2: material(tema.alfombra2, { rugosidad: 1 }),
   };
+  // Copias propias: al cambiar de modo se repintan sin tocar a nadie más.
+  const m = Object.fromEntries(Object.entries(roles).map(([rol, mat]) => [rol, mat.clone()]));
   const fijo = new THREE.Group();
   const vivo = new THREE.Group();
   const pon = (...o) => fijo.add(...o);
+  // Las cuatro paredes van sueltas, con lo que cuelga de ellas: se bajan cuando tapan. `fuera` es hacia dónde dan la espalda.
+  const pared = (x, z) => ({ fuera: [x, z], fijo: new THREE.Group(), vivo: new THREE.Group() });
+  const alFondo = pared(0, -1), aIzquierda = pared(-1, 0), alFrente = pared(0, 1), aDerecha = pared(1, 0);
+  const laminas = [];
   const { ancho, fondo } = SUELO;
   const X = -ancho / 2, Z = -fondo / 2;
 
@@ -30,11 +36,19 @@ export function crearMobiliario(tema) {
     const l = fondo / lamas;
     pon(caja(ancho, 0.05, l - 0.018, i % 2 ? m.suelo : m.junta, 0, -0.045, Z + l * (i + 0.5), 0.01));
   }
-  pon(caja(ancho + 0.3, ALTO_PARED, 0.3, m.pared, -0.15, 0, Z - 0.15, 0.05), caja(0.3, ALTO_PARED, fondo + 0.3, m.pared2, X - 0.15, 0, -0.15, 0.05));
-  pon(caja(ancho, 0.22, 0.07, m.claro, 0, 0, Z + 0.035, 0.02), caja(0.07, 0.22, fondo, m.claro, X + 0.035, 0, 0, 0.02));
+  alFondo.fijo.add(caja(ancho + 0.3, ALTO_PARED, 0.3, m.pared, -0.15, 0, Z - 0.15, 0.05), caja(ancho, 0.22, 0.07, m.claro, 0, 0, Z + 0.035, 0.02));
+  aIzquierda.fijo.add(caja(0.3, ALTO_PARED, fondo + 0.3, m.pared2, X - 0.15, 0, -0.15, 0.05), caja(0.07, 0.22, fondo, m.claro, X + 0.035, 0, 0, 0.02));
+  alFrente.fijo.add(caja(ancho + 0.6, ALTO_PARED, 0.3, m.pared, 0, 0, 0.15 - Z, 0.05), caja(ancho + 0.6, 0.35, 0.3, m.zocalo, 0, -0.37, 0.15 - Z, 0.05), caja(ancho, 0.22, 0.07, m.claro, 0, 0, -Z - 0.035, 0.02));
+  aDerecha.fijo.add(caja(0.3, ALTO_PARED, fondo + 0.3, m.pared2, 0.15 - X, 0, -0.15, 0.05), caja(0.3, 0.35, fondo + 0.3, m.zocalo, 0.15 - X, -0.37, -0.15, 0.05), caja(0.07, 0.22, fondo, m.claro, -X - 0.035, 0, 0, 0.02));
 
-  // Ventana del fondo: nieva fuera.
-  const ventana = (x) => {
+  // La puerta por la que entra quien conecta su cuenta.
+  const px = 0.5, pz = -Z - 0.05;
+  alFrente.fijo.add(caja(2.3, 3.0, 0.1, m.claro, px, 0, pz, 0.03), caja(0.94, 2.72, 0.1, m.madera, px - 0.49, 0.02, pz - 0.04, 0.03), caja(0.94, 2.72, 0.1, m.madera, px + 0.49, 0.02, pz - 0.04, 0.03));
+  for (const d of [-0.49, 0.49]) alFrente.fijo.add(caja(0.6, 0.85, 0.05, m.maderaOscura, px + d, 1.55, pz - 0.1, 0.03), caja(0.6, 1.0, 0.05, m.maderaOscura, px + d, 0.3, pz - 0.1, 0.03), esfera(0.06, m.oro, px + d * 0.27, 1.32, pz - 0.14));
+  alFrente.fijo.add(caja(2.5, 0.03, 1.0, m.oscuro, px, 0, pz - 0.65, 0.01));
+
+  // Ventanas. En la del fondo, además, nieva.
+  const ventana = (muro, x) => {
     const cielo = lamina(2.5, 1.9, (c, w, h) => {
       const g = c.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, tema.cielo[0]); g.addColorStop(1, tema.cielo[1]);
@@ -55,11 +69,15 @@ export function crearMobiliario(tema) {
       caja(2.74, 0.12, 0.16, m.claro, x, 3.27, Z + 0.07), caja(2.9, 0.1, 0.3, m.claro, x, 1.32, Z + 0.13),
       caja(0.12, 2.0, 0.16, m.claro, x - 1.31, 1.36, Z + 0.07), caja(0.12, 2.0, 0.16, m.claro, x + 1.31, 1.36, Z + 0.07), caja(0.07, 1.9, 0.1, m.claro, x, 1.4, Z + 0.06),
     ];
-    pon(cielo, ...marco);
-    for (let i = 0; i < 9; i++) pon(caja(0.13, 0.74, 0.12, m.claro, x - 0.8 + i * 0.2, 0.22, Z + 0.17, 0.05));
+    laminas.push(cielo);
+    muro.add(cielo, ...marco);
+    for (let i = 0; i < 9; i++) muro.add(caja(0.13, 0.74, 0.12, m.claro, x - 0.8 + i * 0.2, 0.22, Z + 0.17, 0.05));
     return { x, ancho: 2.5, y: 1.42, alto: 1.86, z: Z + 0.1 };
   };
-  const hueco = ventana(1.75);
+  const hueco = ventana(alFondo.fijo, 1.75);
+  const otra = grupo();
+  ventana(otra, 3.2);
+  aDerecha.fijo.add(en(otra, -X + Z, 0, 0, -Math.PI / 2));
 
   // La mesa de los tres: dos en el lado largo y uno en la cabecera.
   const mesa = grupo(
@@ -220,11 +238,11 @@ export function crearMobiliario(tema) {
   // Pared izquierda: tablero de casos, calendario, reloj y placa.
   const giro = Math.PI / 2;
   const tablero = lamina(3.9, 2.3, (c, w, h, casos = []) => pintarTablero(c, w, h, casos, tema), { resolucion: 220 });
-  pon(caja(0.09, 2.5, 4.1, m.madera, X + 0.05, 1.4, -2.75, 0.03));
-  vivo.add(en(tablero, X + 0.105, 2.65, -2.75, giro));
+  aIzquierda.fijo.add(caja(0.09, 2.5, 4.1, m.madera, X + 0.05, 1.4, -2.75, 0.03));
+  aIzquierda.vivo.add(en(tablero, X + 0.105, 2.65, -2.75, giro));
   const calendario = lamina(0.95, 1.2, (c, w, h) => pintarCalendario(c, w, h, tema), { resolucion: 300 });
-  pon(caja(0.05, 1.24, 0.99, m.claro, X + 0.03, 2.08, 0.55, 0.02));
-  vivo.add(en(calendario, X + 0.06, 2.7, 0.55, giro));
+  aIzquierda.fijo.add(caja(0.05, 1.24, 0.99, m.claro, X + 0.03, 2.08, 0.55, 0.02));
+  aIzquierda.vivo.add(en(calendario, X + 0.06, 2.7, 0.55, giro));
   const esferaReloj = lamina(0.9, 0.9, (c, w) => {
     c.fillStyle = '#fff'; c.beginPath(); c.arc(w / 2, w / 2, w / 2, 0, 7); c.fill();
     c.strokeStyle = tema.texto; c.lineWidth = 7;
@@ -233,8 +251,8 @@ export function crearMobiliario(tema) {
   esferaReloj.geometry = new THREE.CircleGeometry(0.45, 48);
   const aroReloj = anillo(0.46, 0.05, m.acento, X + 0.08, 3.05, 2.0);
   aroReloj.rotation.y = giro;
-  pon(en(esferaReloj, X + 0.07, 3.05, 2.0, giro), aroReloj);
-  const aguja = (largo, grosor) => { const g = grupo(caja(grosor, largo, 0.02, m.oscuro, 0, -0.03, 0, 0.008)); en(g, X + 0.1, 3.05, 2.0, giro); vivo.add(g); return g; };
+  aIzquierda.fijo.add(en(esferaReloj, X + 0.07, 3.05, 2.0, giro), aroReloj);
+  const aguja = (largo, grosor) => { const g = grupo(caja(grosor, largo, 0.02, m.oscuro, 0, -0.03, 0, 0.008)); en(g, X + 0.1, 3.05, 2.0, giro); aIzquierda.vivo.add(g); return g; };
   const horas = aguja(0.25, 0.045), minutos = aguja(0.36, 0.03);
   const placa = lamina(1.5, 0.62, (c, w, h) => {
     c.fillStyle = tema.placaFondo; c.fillRect(0, 0, w, h);
@@ -242,18 +260,28 @@ export function crearMobiliario(tema) {
     c.font = `500 ${h * 0.2}px ${tema.fuente}`; c.fillText('Oficina abierta el', w / 2, h * 0.4);
     c.font = `700 ${h * 0.27}px ${tema.fuente}`; c.fillText('24 dic 2026', w / 2, h * 0.74);
   }, { resolucion: 300 });
-  pon(caja(0.05, 0.7, 1.58, m.madera, X + 0.03, 1.72, 3.55, 0.02), en(placa, X + 0.06, 2.07, 3.55, giro));
+  laminas.push(placa);
+  aIzquierda.fijo.add(caja(0.05, 0.7, 1.58, m.madera, X + 0.03, 1.72, 3.55, 0.02), en(placa, X + 0.06, 2.07, 3.55, giro));
 
   // Guirnalda sobre la pared del fondo.
   const cuerda = new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => new THREE.Vector3(X + 0.2 + i * 1.13, 3.98 - (i % 2 ? 0.26 : 0), Z + 0.09)));
-  pon(new THREE.Mesh(new THREE.TubeGeometry(cuerda, 120, 0.018, 6), m.oscuro));
+  alFondo.fijo.add(new THREE.Mesh(new THREE.TubeGeometry(cuerda, 120, 0.018, 6), m.oscuro));
   for (let i = 0; i < 36; i++) {
     const p = cuerda.getPointAt((i + 0.5) / 36), color = tema.luces[i % tema.luces.length];
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1 }));
     b.position.set(p.x, p.y - 0.07, p.z + 0.03);
     luces.push(b);
-    vivo.add(b);
+    alFondo.vivo.add(b);
   }
 
-  return { fijo: fundir(fijo), vivo, luces, campana, sello, sitios, tablero, calendario, horas, minutos, curvaTubo: curva, bandeja, hueco };
+  const paredes = [alFondo, aIzquierda, alFrente, aDerecha].map((p) => ({ fuera: p.fuera, grupo: grupo(fundir(p.fijo), p.vivo) }));
+  // Las dos de delante sólo se ven al girar: que no hagan sombra dentro.
+  for (const p of paredes.slice(2)) p.grupo.traverse((o) => { o.castShadow = false; });
+
+  function vestir() {
+    for (const rol of ['suelo', 'junta', 'pared', 'pared2', 'zocalo', 'claro', 'oscuro']) m[rol].color.set(tema[rol]);
+    for (const l of laminas) { l.refrescar(); if (l !== placa) l.material.emissiveIntensity = tema.luzCielo; }
+  }
+
+  return { vestir, paredes, fijo: fundir(fijo), vivo, luces, campana, sello, sitios, tablero, calendario, horas, minutos, curvaTubo: curva, bandeja, hueco };
 }

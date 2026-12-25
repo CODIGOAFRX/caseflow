@@ -1,10 +1,11 @@
 import { duracion, h, icono, numero, plural } from './dom.js';
 import { sonido } from '../sonido.js';
+import { modo } from '../tema.js';
 
 const ESPERA_CONFIRMACION = 4000, DOBLE_CLIC = 600;
 
 /** Lo de debajo de la oficina: qué está pasando y los mandos de la jornada. */
-export function crearPie(zona, { estado, fuente, avisar, abrirTablas, recargar }) {
+export function crearPie(zona, { estado, fuente, avisar, abrirTablas, recargar, girar }) {
   let preguntado = 0, servidorTermino = false;
 
   function resumen(j) {
@@ -29,6 +30,9 @@ export function crearPie(zona, { estado, fuente, avisar, abrirTablas, recargar }
     },
   }, icono(dibujo), h('span', null, texto));
 
+  // Sin texto a la vista: lo dice la etiqueta, y al pasar el ratón.
+  const soloIcono = (etiqueta, dibujo, hacer) => h('button.discreto.suelto', { type: 'button', title: etiqueta, 'aria-label': etiqueta, dataset: { accion: dibujo }, onclick() { hacer(); pintar(); } }, icono(dibujo));
+
   async function empezarDeCero() {
     const hace = Date.now() - preguntado;
     if (hace < DOBLE_CLIC) return;
@@ -43,11 +47,14 @@ export function crearPie(zona, { estado, fuente, avisar, abrirTablas, recargar }
   }
 
   function* mandos(j) {
+    yield soloIcono('Girar la oficina a la izquierda', 'girarIzq', () => girar(-1));
+    yield soloIcono('Girar la oficina a la derecha', 'girarDer', () => girar(1));
+    yield soloIcono(modo.claro ? 'Modo oscuro' : 'Modo claro', modo.claro ? 'luna' : 'sol', () => modo.alternar());
+    yield soloIcono(sonido.activo ? 'Quitar el sonido' : 'Poner el sonido', sonido.activo ? 'sonido' : 'silencio', () => sonido.alternar());
     // Con el servidor ya terminado no hay nada que pausar, aunque la escena siga contándolo.
     if (j?.estado === 'en_marcha' && !servidorTermino) yield boton('Pausar', 'pausa', () => fuente.parar());
     if (j?.estado === 'parada') yield boton('Seguir', 'seguir', () => fuente.seguir());
     if (fuente.enlazada) yield boton('Base de datos', 'tabla', abrirTablas);
-    yield boton(sonido.activo ? 'Con sonido' : 'Sin sonido', sonido.activo ? 'sonido' : 'silencio', () => sonido.alternar());
     if (estado.casos.length && j?.estado !== 'en_marcha') yield boton(Date.now() - preguntado < ESPERA_CONFIRMACION ? 'Pulsa otra vez para borrarlo todo' : 'Empezar de cero', 'atras', empezarDeCero);
   }
 
