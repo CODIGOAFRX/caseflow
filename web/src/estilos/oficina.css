@@ -7,10 +7,10 @@
 .estado-motor i { width: 9px; height: 9px; border-radius: 50%; background: #d99400; }
 .estado-motor[data-estado=listo] i { background: var(--verde-fondo); }
 .estado-motor[data-estado=error] i { background: var(--teja); }
-:root { --mateo: #2f6f9f; --vera: #8b3f66; --nico: #3a7a4b; }
-[data-agente=chatgpt] { --suyo: var(--mateo); }
-[data-agente=claude] { --suyo: var(--vera); }
-[data-agente=google] { --suyo: var(--nico); }
+:root { --sol: #2f6f9f; --sonnet: #8b3f66; --helium: #3a7a4b; }
+[data-agente=chatgpt] { --suyo: var(--sol); }
+[data-agente=claude] { --suyo: var(--sonnet); }
+[data-agente=google] { --suyo: var(--helium); }
 #equipo { margin: 72px 24px auto auto; width: min(600px, calc(100vw - 48px)); max-height: calc(100dvh - 88px); transform-origin: top right; }
 .cuentas { display: grid; padding: 0 24px 12px; }
 .cuenta-ia { display: grid; grid-template-columns: 44px 1fr auto; gap: 4px 14px; align-items: center; padding: 18px 0; border-top: 1px solid var(--linea); }

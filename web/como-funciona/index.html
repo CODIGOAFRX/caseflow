@@ -34,7 +34,7 @@
   <section class="capitulo portada">
     <div class="texto">
       <h1>Qué pasa desde que escribe un cliente hasta que suena la campana</h1>
-      <p class="entrada">En la mesa hay hasta tres personas, y cada una es una IA distinta: Mateo es ChatGPT, Vera es Claude y Nico es Gemini. Deciden qué hacer, pero no tocan nada: lo piden, y un servidor escrito en Rust comprueba si pueden. Baja y acompaña a Mateo en un caso.</p>
+      <p class="entrada">En la mesa hay hasta tres personas, y cada una es una IA distinta: Sol es ChatGPT, Sonnet es Claude y Helium es Gemini. Deciden qué hacer, pero no tocan nada: lo piden, y un servidor escrito en Rust comprueba si pueden. Baja y acompaña a Sol en un caso.</p>
       <ul class="indice" aria-label="En esta página"><li><a href="#piezas">Las piezas</a></li><li><a href="#cronometro">Un caso cronometrado</a></li><li><a href="#decisiones">Las decisiones</a></li><li><a href="#preguntas">Preguntas difíciles</a></li><li><a href="#hecho">Cómo se hizo</a></li></ul>
     </div>
   </section>
@@ -54,10 +54,10 @@
     <div class="texto">
       <h2>Cada cuenta entra por su puerta</h2>
       <p>CaseFlow no pide claves: trabaja con tu suscripción. Con ChatGPT usa la entrada que OpenAI ofrece a las aplicaciones de código abierto. Con Claude y con Google pone a trabajar su programa oficial, sin modificar, y no ve tu contraseña ni tu sesión.</p>
-      <pre translate="no"><code>Mateo  POST api.openai.com/v1/responses
-Vera   claude -p --tools "" --strict-mcp-config
-Nico   agy acp</code></pre>
-      <p>Las tres reciben las mismas instrucciones y las mismas once herramientas de la tienda. A Vera se le quitan todas las demás. Si Nico intenta usar otra, se le niega o se le corta el turno. Y cada caso estrena conversación, así que los datos de un cliente nunca aparecen en el de otro.</p>
+      <pre translate="no"><code>Sol     POST api.openai.com/v1/responses
+Sonnet  claude -p --tools "" --strict-mcp-config
+Helium  agy acp</code></pre>
+      <p>Las tres reciben las mismas instrucciones y las mismas once herramientas de la tienda. A Sonnet se le quitan todas las demás. Si Helium intenta usar otra, se le niega o se le corta el turno. Y cada caso estrena conversación, así que los datos de un cliente nunca aparecen en el de otro.</p>
     </div>
   </section>
 
@@ -68,7 +68,7 @@ Nico   agy acp</code></pre>
       <pre translate="no"><code>tools/call
 { "name": "consultar_pedido",
   "arguments": { "pedido": "CB-1048" } }</code></pre>
-      <p>El servidor busca, contesta con lo justo y guarda dos eventos: lo que se pidió y lo que salió. Con el segundo, Mateo cierra el cajón y sigue.</p>
+      <p>El servidor busca, contesta con lo justo y guarda dos eventos: lo que se pidió y lo que salió. Con el segundo, Sol cierra el cajón y sigue.</p>
     </div>
   </section>
 
@@ -100,15 +100,15 @@ COMMIT;</code></pre>
   <section class="capitulo">
     <div class="texto">
       <h2>A partir de 100 €, pregunta</h2>
-      <p>El servidor no deja que el agente devuelva solo más de 100 €. Mateo deja el papel en la mesa de firmas y sigue con el siguiente caso: no se queda esperando.</p>
-      <p>Si alguien aprueba, el servidor hace el reembolso con esa firma. Si alguien rechaza, no se mueve un céntimo. En los dos casos Mateo vuelve, le cuenta al cliente lo decidido y cierra.</p>
+      <p>El servidor no deja que el agente devuelva solo más de 100 €. Sol deja el papel en la mesa de firmas y sigue con el siguiente caso: no se queda esperando.</p>
+      <p>Si alguien aprueba, el servidor hace el reembolso con esa firma. Si alguien rechaza, no se mueve un céntimo. En los dos casos Sol vuelve, le cuenta al cliente lo decidido y cierra.</p>
     </div>
   </section>
 
   <section class="capitulo">
     <div class="texto">
       <h2>La pantalla se entera después</h2>
-      <p>Cada evento guardado sale hacia el navegador por SSE, con su número. Mateo se mueve porque ha llegado un evento, y la campana suena porque el caso ya está cerrado en la base de datos.</p>
+      <p>Cada evento guardado sale hacia el navegador por SSE, con su número. Sol se mueve porque ha llegado un evento, y la campana suena porque el caso ya está cerrado en la base de datos.</p>
       <pre translate="no"><code>id: 214
 data: { "tipo": "caso.resuelto", "caso": 6,
         "datos": { "resultado": "resuelto", … } }</code></pre>

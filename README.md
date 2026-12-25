@@ -15,9 +15,9 @@ Cada cuenta que conectas es una persona más en la mesa. Puedes tener una, dos o
 
 | Persona | Suscripción | Cómo entra |
 |---|---|---|
-| Mateo | ChatGPT | «Sign in with ChatGPT», la entrada de OpenAI para aplicaciones de código abierto |
-| Vera | Claude | Tu [Claude Code](https://claude.com/claude-code) instalado, sin modificar y con tu sesión |
-| Nico | Google | Tu [Antigravity CLI](https://antigravity.google) instalado, sin modificar y con tu sesión |
+| Sol | ChatGPT | «Sign in with ChatGPT», la entrada de OpenAI para aplicaciones de código abierto |
+| Sonnet | Claude | Tu [Claude Code](https://claude.com/claude-code) instalado, sin modificar y con tu sesión |
+| Helium | Google | Tu [Antigravity CLI](https://antigravity.google) instalado, sin modificar y con tu sesión |
 
 CaseFlow no ve tu contraseña de ninguna. De Claude y de Google no lee ni guarda la sesión: le encarga los casos a su programa oficial.
 

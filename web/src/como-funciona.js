@@ -10,7 +10,7 @@ import { tema } from './tema.js';
 const menosMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 const estrecho = matchMedia('(max-width: 860px)');
 
-/** Una parada por capítulo: dónde está Mateo y cómo lo mira la cámara. */
+/** Una parada por capítulo: dónde está Sol y cómo lo mira la cámara. */
 const LADO = Math.PI / 4;
 const PARADAS = [
   { zona: 'correo', postura: 'cafe', x: 0, y: 0.75, z: 0, zoom: 1, lado: LADO },

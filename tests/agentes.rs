@@ -108,9 +108,9 @@ async fn si_uno_cae_a_mitad_los_demás_siguen_con_su_caso() {
 
     assert_eq!(fin["jornada"]["resueltos"], 4, "{fin:#}");
     assert!(casos(&fin).iter().all(|c| c["agente"] == "google"));
-    let vera = agente(&fin, "claude");
-    assert_eq!(vera["estado"], "error");
-    assert!(vera["mensaje"].as_str().unwrap().contains("límite"));
+    let sonnet = agente(&fin, "claude");
+    assert_eq!(sonnet["estado"], "error");
+    assert!(sonnet["mensaje"].as_str().unwrap().contains("límite"));
 
     let grabacion = banco
         .leer(&format!("/api/jornadas/{}/grabacion", fin["jornada"]["id"]))
@@ -175,11 +175,11 @@ async fn al_desconectar_el_caso_vuelve_y_lo_coge_otro_conectado_a_mitad() {
         .await;
     // Conectar a otro con la jornada en marcha lo pone a mirar la cola: no hay nada libre.
     banco.conectar("google").await;
-    let (estado, vera) = banco
+    let (estado, sonnet) = banco
         .pedir("POST", "/api/agentes/claude/desconectar", None)
         .await;
-    assert_eq!(estado, 200, "{vera}");
-    assert_eq!(vera["activo"], false);
+    assert_eq!(estado, 200, "{sonnet}");
+    assert_eq!(sonnet["activo"], false);
     let fin = banco.hasta_terminar().await;
     assert_eq!(casos(&fin)[0]["agente"], "google");
     assert_eq!(fin["jornada"]["resueltos"], 1);
@@ -194,7 +194,7 @@ async fn tras_la_firma_el_caso_vuelve_a_quien_lo_llevaba() {
     .await;
     banco.conectar("claude").await;
     banco.conectar("google").await;
-    // El primer caso lo coge Vera; el que necesita firma, por tanto, Nico.
+    // El primer caso lo coge Sonnet; el que necesita firma, por tanto, Helium.
     banco.caos(json!({ "perdido": 1, "importe_alto": 1 })).await;
     let estado = banco.hasta_terminar().await;
     let pendiente = casos(&estado)

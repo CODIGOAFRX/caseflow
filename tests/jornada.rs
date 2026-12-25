@@ -458,16 +458,12 @@ async fn una_base_de_la_versión_anterior_se_actualiza_al_abrirla() {
         (motivo.as_str(), detalle.as_str(), productos),
         ("gusto", "no le queda", 54)
     );
-    let mateo = app
+    let sol = app
         .almacen
         .leer(|c| caseflow::agentes::leer(c, Agente::ChatGpt))
         .expect("agentes");
     assert_eq!(
-        (
-            mateo.modelo.as_deref(),
-            mateo.esfuerzo.as_str(),
-            mateo.activo
-        ),
+        (sol.modelo.as_deref(), sol.esfuerzo.as_str(), sol.activo),
         (Some("gpt-6.2-sol"), "high", false)
     );
 }

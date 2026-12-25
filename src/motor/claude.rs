@@ -1,4 +1,4 @@
-//! Vera: el programa Claude Code de la persona, sin modificar y en modo `-p`.
+//! Sonnet: el programa Claude Code de la persona, sin modificar y en modo `-p`.
 //!
 //! Un proceso por caso, sin herramientas propias: sólo las de la tienda, que le llegan por MCP.
 //! CaseFlow no lee su sesión: le pregunta al programa si la hay.
@@ -24,7 +24,7 @@ const MODELOS: [(&str, &str); 3] = [
     ("sonnet", "Claude Sonnet"),
     ("opus", "Claude Opus"),
 ];
-const MODELO_PREFERIDO: &str = "haiku";
+const MODELO_PREFERIDO: &str = "sonnet";
 const DE_LA_TIENDA: &str = "mcp__tienda__";
 
 pub struct Claude {

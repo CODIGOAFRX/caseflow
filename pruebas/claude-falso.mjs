@@ -34,7 +34,7 @@ if (exigido.some((a) => !argumentos.includes(a)) || valor('--tools') !== '' || v
   process.stderr.write('faltan opciones de aislamiento\n');
   process.exit(1);
 }
-const firma = /Eres ([^,]+),/.exec(valor('--system-prompt'))?.[1] ?? 'Vera';
+const firma = /Eres ([^,]+),/.exec(valor('--system-prompt'))?.[1] ?? 'Sonnet';
 const mcp = await conectar(JSON.parse(valor('--mcp-config')).mcpServers.tienda.url);
 escribir({ type: 'system', subtype: 'init', tools: mcp.herramientas.map((h) => `mcp__tienda__${h}`), mcp_servers: [{ name: 'tienda', status: 'connected' }] });
 

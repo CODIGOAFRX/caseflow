@@ -129,7 +129,7 @@ async function ejecutarTurno(threadId, turnId, texto) {
   };
 
   try {
-    await atender(usar, hilo.caso, { firma: 'Mateo', recordatorio: !encargo });
+    await atender(usar, hilo.caso, { firma: 'Sol', recordatorio: !encargo });
     avisar('item/started', { threadId, turnId, item: { type: 'agentMessage' } });
     terminar(threadId, turnId, 'completed');
   } catch (error) {

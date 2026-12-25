@@ -16,7 +16,7 @@ fn guardado(banco: &Banco) -> Value {
     serde_json::from_str(&std::fs::read_to_string(fichero).expect("credenciales")).expect("JSON")
 }
 
-async fn mateo(banco: &Banco) -> Value {
+async fn sol(banco: &Banco) -> Value {
     agente(&banco.leer("/api/estado").await, "chatgpt").clone()
 }
 
@@ -25,7 +25,7 @@ async fn la_entrada_registra_caseflow_y_después_reutiliza_el_registro() {
     let openai = OpenAi::arrancar().await;
     let banco = banco(&openai).await;
     openai.entrar(&banco).await;
-    assert_eq!(mateo(&banco).await["modelo"], "gpt-6.2-sol");
+    assert_eq!(sol(&banco).await["modelo"], "gpt-6.2-sol");
     let primero = guardado(&banco);
     assert_eq!(primero["client_id"], "oaiapp_falso");
     assert!(
@@ -71,7 +71,7 @@ async fn con_otro_state_la_vuelta_no_vale_y_el_intento_sigue_esperando() {
     let (pagina, texto) = openai.intentar(&banco).await;
     assert_eq!(pagina, 400, "{texto}");
     assert!(texto.contains("ya no vale"), "{texto}");
-    assert_eq!(mateo(&banco).await["estado"], "entrando");
+    assert_eq!(sol(&banco).await["estado"], "entrando");
     assert_eq!(guardado(&banco)["sesion"], Value::Null);
     assert_eq!(openai.registro().await["canjes"], 0);
 }
@@ -91,7 +91,7 @@ async fn una_identificación_que_no_cuadra_no_abre_sesión() {
         let (pagina, texto) = openai.intentar(&banco).await;
         assert_eq!(pagina, 400, "{mal}: {texto}");
         assert!(texto.contains(motivo), "{mal}: {texto}");
-        assert_eq!(mateo(&banco).await["estado"], "sin_sesion", "{mal}");
+        assert_eq!(sol(&banco).await["estado"], "sin_sesion", "{mal}");
         assert_eq!(guardado(&banco)["sesion"], Value::Null, "{mal}");
     }
 }
@@ -104,7 +104,7 @@ async fn sin_permiso_de_uso_del_plan_no_se_trabaja_y_se_vuelve_a_pedir() {
     let (pagina, texto) = openai.intentar(&banco).await;
     assert_eq!(pagina, 400);
     assert!(texto.contains("no has permitido"), "{texto}");
-    assert_eq!(mateo(&banco).await["estado"], "sin_sesion");
+    assert_eq!(sol(&banco).await["estado"], "sin_sesion");
     let (estado, _) = banco.pedir("POST", "/api/caos", Some(json!({}))).await;
     assert_eq!(estado, 409);
 

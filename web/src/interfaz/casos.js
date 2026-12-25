@@ -29,7 +29,8 @@ export function crearPanelCasos(panel, { estado, fuente, avisar, recargar }) {
       h('span.estado', null, etiqueta(c), c.agente && c.estado !== 'pendiente' ? h('span.de-quien', { dataset: { agente: c.agente } }, companero(c.agente).nombre) : null)));
     f.classList.toggle('recien', Boolean(recien));
     if (conFoco) f.firstChild.focus();
-    if (c.estado === 'en_curso') f.scrollIntoView({ block: 'nearest' });
+    // Con una firma esperando, la lista no se mueve: su tarjeta está arriba del todo.
+    if (c.estado === 'en_curso' && !estado.aprobaciones.length) f.scrollIntoView({ block: 'nearest' });
   }
 
   function tarjetaFirma(a) {
@@ -57,6 +58,7 @@ export function crearPanelCasos(panel, { estado, fuente, avisar, recargar }) {
     const [primera, ...resto] = estado.aprobaciones, clave = primera ? `${primera.id}|${resto.length}` : '';
     if (firmas.dataset.clave === clave) return;
     firmas.dataset.clave = clave;
+    if (primera) vistaLista.scrollTop = 0;
     firmas.replaceChildren(...(primera ? [tarjetaFirma(primera)] : []), ...(resto.length ? [h('p.mas-firmas', null, `Después, ${plural(resto.length, 'firma más', 'firmas más')}.`)] : []));
   }
 

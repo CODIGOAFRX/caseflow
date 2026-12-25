@@ -1,6 +1,6 @@
 # CaseFlow
 
-Programa de Windows: una oficina 3D en la que trabajan agentes de atención al cliente con la suscripción de quien lo usa. Mateo es ChatGPT, Vera es Claude y Nico es Google. Todo en español de España: textos, código de dominio y comentarios.
+Programa de Windows: una oficina 3D en la que trabajan agentes de atención al cliente con la suscripción de quien lo usa. Sol es ChatGPT, Sonnet es Claude y Helium es Google. Todo en español de España: textos, código de dominio y comentarios.
 
 - Producto: [PRODUCT.md](PRODUCT.md). Sistema visual: [DESIGN.md](DESIGN.md). Contrato entre piezas: [docs/CONTRATO.md](docs/CONTRATO.md). Presentación: [README.md](README.md).
 - **Regla principal:** la pantalla sólo enseña hechos. Si algo se mueve, hay un evento guardado detrás. Las normas de la tienda van en `src/herramientas/`, nunca sólo en el prompt.
@@ -11,7 +11,7 @@ Programa de Windows: una oficina 3D en la que trabajan agentes de atención al c
 - No llamar nunca a `account/logout` ni tocar `~/.codex`: es la sesión de Codex de todo el equipo.
 - En este portátil, mientras nadie entre con «Continuar con ChatGPT», `cargo run` usa el Codex de `node_modules` (versión fijada). El programa instalado no lo lleva.
 - Web publicada: `npm --prefix web run build:publica` genera `web/dist-publica/`, que se copia a `portfolio/proyecto/caseflow/`. Se conecta al CaseFlow local de quien la abre; no hay grabaciones. `web/public/jornada-medida.json` sólo alimenta el cronómetro de «Cómo funciona»: es una jornada real exportada de `/api/jornadas/{id}/grabacion`, sin retocar.
-- Modelos por defecto, los más baratos que resuelven los diez tipos de caso: `gpt-6.2-sol`, `haiku` y `gemini-4-hydrogen` (en `src/motor/`).
+- Cada agente se llama como su modelo por defecto: `gpt-6.2-sol`, `sonnet` y `gemini-helium` (en `src/motor/`). Haiku y Hydrogen gastan menos y también resuelven los diez tipos de caso.
 - La tarjeta del portfolio usa un vídeo renderizado desde la escena; si cambia la oficina, hay que volver a renderizarlo.
 - La CSP es estricta: nada de estilos ni scripts en línea en el HTML.
 - Antes de dar por terminado un cambio: `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `npm --prefix web test`, y mirar escritorio (1440×900) y móvil (390×844).

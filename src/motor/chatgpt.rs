@@ -1,4 +1,4 @@
-//! Mateo: la cuenta de ChatGPT de la persona, hablando con la API Responses.
+//! Sol: la cuenta de ChatGPT de la persona, hablando con la API Responses.
 //!
 //! Bucle propio: no hay conversación guardada en OpenAI (`store: false`), así que el historial
 //! entero viaja en cada petición. Mientras nadie haya entrado así, si hay un Codex a mano se usa

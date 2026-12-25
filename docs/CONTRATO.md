@@ -22,9 +22,9 @@ Variables para desarrollar: `CASEFLOW_PUERTO`, `CASEFLOW_DATOS` (base, credencia
 
 | `id` | Persona | Cuenta | Vía | Modelo por defecto |
 |---|---|---|---|---|
-| `chatgpt` | Mateo | ChatGPT | «Sign in with ChatGPT» para aplicaciones de código abierto y `POST /v1/responses` | `gpt-6.2-sol` |
-| `claude` | Vera | Claude | El programa Claude Code de la persona, en modo `-p` | `haiku` |
-| `google` | Nico | Google | El programa Antigravity CLI (`agy`) de la persona, por ACP | `gemini-4-hydrogen` |
+| `chatgpt` | Sol | ChatGPT | «Sign in with ChatGPT» para aplicaciones de código abierto y `POST /v1/responses` | `gpt-6.2-sol` |
+| `claude` | Sonnet | Claude | El programa Claude Code de la persona, en modo `-p` | `sonnet` |
+| `google` | Helium | Google | El programa Antigravity CLI (`agy`) de la persona, por ACP | `gemini-helium` |
 
 - CaseFlow no lee, copia ni guarda credenciales de Claude ni de Google, ni ofrece «entrar con Claude»: abre el programa oficial y la persona entra allí.
 - De ChatGPT sólo se guardan las credenciales que OpenAI emite para CaseFlow (`chatgpt.json`). Nunca se toca `~/.codex` y nunca se llama a `account/logout`.

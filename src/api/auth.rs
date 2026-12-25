@@ -26,7 +26,7 @@ pub async fn vuelta(State(app): State<Arc<App>>, Query(vuelta): Query<Vuelta>) -
         Ok(()) => pagina(
             StatusCode::OK,
             "Ya puedes volver a CaseFlow",
-            "Mateo ha entrado con tu plan de ChatGPT. Puedes cerrar esta pestaña.",
+            "Sol ha entrado con tu plan de ChatGPT. Puedes cerrar esta pestaña.",
         ),
         Err(motivo) => pagina(StatusCode::BAD_REQUEST, "No se ha podido entrar", &motivo),
     }

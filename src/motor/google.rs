@@ -1,4 +1,4 @@
-//! Nico: el programa Antigravity CLI (`agy`) de la persona, sin modificar, por ACP.
+//! Helium: el programa Antigravity CLI (`agy`) de la persona, sin modificar, por ACP.
 //!
 //! Un proceso por caso. Las herramientas de la tienda le llegan por MCP; cualquier otra que pida
 //! permiso se le niega, y si usa una ajena sin pedirlo se corta el turno.
@@ -20,7 +20,7 @@ use crate::agentes::Agente;
 use crate::config::Config;
 use crate::herramientas::catalogo;
 
-const MODELO_PREFERIDO: &str = "gemini-4-hydrogen";
+const MODELO_PREFERIDO: &str = "gemini-helium";
 const ESPERA_AL_ABRIR: Duration = Duration::from_secs(30);
 
 pub struct Google {

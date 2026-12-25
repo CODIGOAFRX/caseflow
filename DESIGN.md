@@ -31,7 +31,7 @@ Cada color tiene un trabajo y no hace otro.
 - **Azul pálido:** el aire de fuera. Fondo de las dos páginas.
 - **Teja:** provocar. El botón Caos y lo que sale mal. En la escena, la alfombra y la bufanda.
 - **Verde azulado:** alguien trabajando. Caso en curso, las respuestas, enlaces.
-- **Azul, ciruela y verde hoja:** Mateo, Vera y Nico. Sólo para decir de quién es algo, y siempre con su nombre al lado.
+- **Azul, ciruela y verde hoja:** Sol, Sonnet y Helium. Sólo para decir de quién es algo, y siempre con su nombre al lado.
 - **Verde:** hecho. Sólo tics y cierres.
 - **Ámbar:** te toca a ti. Sólo firmas.
 - El estado nunca depende sólo del color: siempre lleva icono y palabra.
@@ -45,13 +45,13 @@ Una sola familia, Hanken Grotesk, alojada con la web. La jerarquía sale del tam
 - Maqueta mate, cantos redondeados y sombra suave. Cámara de 20°, casi isométrica.
 - Cada zona es una operación del servidor: archivo, normas, almacén, envíos, caja, firmas, mesa y campana. No se añaden zonas de adorno.
 - La mesa es para tres: dos en el lado largo y uno en la cabecera, los tres de cara a la cámara. Un sitio sin cuenta tiene la silla arrimada y el portátil cerrado; quien se conecta entra andando.
-- Mismo cuerpo y mismos gestos para los tres; se distinguen de lejos por la cabeza. Mateo: raya al lado, gafas redondas y bufanda roja. Vera: moño, pendientes y jersey de franjas ciruela. Nico: gorro con pompón y barba pelirroja. Sus gestos son posturas que se enlazan, nunca saltos.
+- Mismo cuerpo y mismos gestos para los tres; se distinguen de lejos por la cabeza. Sol: raya al lado, gafas redondas y bufanda roja. Sonnet: moño, pendientes y jersey de franjas ciruela. Helium: gorro con pompón y barba pelirroja. Sus gestos son posturas que se enlazan, nunca saltos.
 - El calendario, el reloj y el tablero dicen la verdad.
 
 ## Movimiento
 
 - En la oficina, todo movimiento nace de un evento. La excepción es la calma: teclea, bebe café y nieva.
-- En «Cómo funciona», el scroll es el único reloj: la cámara y Mateo avanzan y retroceden con él.
+- En «Cómo funciona», el scroll es el único reloj: la cámara y Sol avanzan y retroceden con él.
 - En la interfaz, entre 160 y 280 ms, salida exponencial y sin rebotes.
 - Con movimiento reducido, cada uno aparece en su sitio y los cambios de color se mantienen.
 

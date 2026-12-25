@@ -26,7 +26,7 @@ if (orden === 'login' && opcion === '--status') {
   if (MARCA) writeFileSync(MARCA, 'dentro');
   process.exit(0);
 } else if (orden === 'models') {
-  console.log('Fetching available models...\ngemini-4-hydrogen-low\tGemini Hydrogen (Low)\ngemini-4-hydrogen-high\tGemini Hydrogen (High)\ngemini-4-neon-low\tGemini Neon (Low)\nclaude-sonnet-5-5-low\tClaude Sonnet 5.5 (Low)');
+  console.log('Fetching available models...\ngemini-helium-low\tGemini Helium (Low)\ngemini-helium-high\tGemini Helium (High)\ngemini-4-neon-low\tGemini Neon (Low)\nclaude-sonnet-5-5-low\tClaude Sonnet 5.5 (Low)');
   process.exit(0);
 } else if (orden === 'usage') {
   console.log('Gemini Models\tWeekly Limit Remaining\t99%\t2027-01-01T00:00:00Z\nGemini Models\tFive Hour Limit Remaining\t97%\t2026-12-31T05:00:00Z');
@@ -35,7 +35,7 @@ if (orden === 'login' && opcion === '--status') {
 
 const enviar = (mensaje) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...mensaje })}\n`);
 const esperando = new Map();
-const sesion = { id: 'sesion-falsa', firma: 'Nico', caso: null, mcp: null, url: null, tokens: 0, cancelada: false };
+const sesion = { id: 'sesion-falsa', firma: 'Helium', caso: null, mcp: null, url: null, tokens: 0, cancelada: false };
 let numero = 0;
 
 const novedad = (update) => enviar({ method: 'session/update', params: { sessionId: sesion.id, update } });
@@ -99,9 +99,9 @@ const METODOS = {
   initialize: () => ({ protocolVersion: 1, agentCapabilities: { mcpCapabilities: { http: true } } }),
   'session/new': (p) => {
     sesion.url = p.mcpServers.find((s) => s.name === 'tienda' && s.type === 'http').url;
-    sesion.firma = /Eres ([^,]+),/.exec(p._meta.antigravity.systemPrompt.append)?.[1] ?? 'Nico';
+    sesion.firma = /Eres ([^,]+),/.exec(p._meta.antigravity.systemPrompt.append)?.[1] ?? 'Helium';
     const opciones = (id, ...valores) => ({ id, options: valores.map((value) => ({ value })) });
-    return { sessionId: sesion.id, configOptions: [opciones('model', 'gemini-4-hydrogen', 'gemini-4-neon'), opciones('thought_level', 'low', 'medium', 'high')] };
+    return { sessionId: sesion.id, configOptions: [opciones('model', 'gemini-helium', 'gemini-4-neon'), opciones('thought_level', 'low', 'medium', 'high')] };
   },
   'session/set_config_option': () => ({}),
 };

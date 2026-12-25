@@ -102,7 +102,7 @@ impl Mesa {
     }
 
     fn responder(&self) -> Respuesta {
-        let mensaje = "Hola, ya está gestionado. Mateo, de Casa Bruma.";
+        let mensaje = "Hola, ya está gestionado. Sol, de Casa Bruma.";
         self.usar(
             "responder_cliente",
             json!({ "mensaje": mensaje, "idioma": "es" }),

@@ -1,6 +1,6 @@
 import { euros } from './interfaz/dom.js';
 
-/** Todo lo que la web sabe de cada herramienta: su nombre en la ficha, el gesto de Mateo y lo que dice al usarla. */
+/** Todo lo que la web sabe de cada herramienta: su nombre en la ficha, el gesto de Sol y lo que dice al usarla. */
 export const HERRAMIENTAS = {
   consultar_pedido: { nombre: 'Consulta el pedido', gesto: 'buscar', frase: (a) => `Buscando el pedido ${a.pedido}` },
   consultar_politica: { nombre: 'Consulta la norma', gesto: 'leer', frase: (a) => `Repasando la norma de ${a.tema}` },

@@ -119,7 +119,7 @@ impl Banco {
         }
     }
 
-    /// Mateo trabajando con el doble de Codex.
+    /// Sol trabajando con el doble de Codex.
     pub fn en_marcha(modo: &str) -> Self {
         Self::con(modo, 0, |_| {})
     }

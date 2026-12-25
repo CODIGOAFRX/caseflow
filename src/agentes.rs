@@ -32,9 +32,9 @@ impl Agente {
     /// El nombre de la persona: firma las respuestas y aparece en la oficina.
     pub fn nombre(self) -> &'static str {
         match self {
-            Self::ChatGpt => "Mateo",
-            Self::Claude => "Vera",
-            Self::Google => "Nico",
+            Self::ChatGpt => "Sol",
+            Self::Claude => "Sonnet",
+            Self::Google => "Helium",
         }
     }
 
