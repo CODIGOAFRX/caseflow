@@ -8,7 +8,7 @@ export function crearPie(zona, { estado, fuente, avisar, abrirTablas, recargar }
   let preguntado = 0, servidorTermino = false;
 
   function resumen(j) {
-    const actual = estado.casos.find((c) => c.estado === 'en_curso');
+    const abiertos = estado.casos.filter((c) => c.estado === 'en_curso'), actual = abiertos[0];
     if (!j) return h('p', null, 'Oficina abierta el 24 de diciembre de 2026, para una entrevista.');
     if (j.estado === 'parada') return h('p', null, h('b', null, 'En pausa. '), j.motivo ?? '');
     if (j.estado === 'terminada') {
@@ -16,6 +16,7 @@ export function crearPie(zona, { estado, fuente, avisar, abrirTablas, recargar }
       const cuentas = [plural(b.resueltos, 'resuelto', 'resueltos'), b.denegados && plural(b.denegados, 'denegado', 'denegados'), b.en_aprobacion && `${b.en_aprobacion} a la espera de firma`, b.fallidos && `${b.fallidos} sin resolver`];
       return h('p', null, h('b', null, 'Jornada terminada. '), `${cuentas.filter(Boolean).join(', ')} en ${duracion(b.ms)}, con ${numero(b.tokens)} tokens.`);
     }
+    if (abiertos.length > 1) return h('p', null, h('b', null, `${abiertos.length} casos a la vez. `), `Quedan ${estado.casos.filter((c) => c.estado === 'pendiente').length} en cola.`);
     return actual && h('p', null, h('b', null, `Caso ${actual.numero}. `), h('span', { lang: actual.idioma }, actual.asunto));
   }
 

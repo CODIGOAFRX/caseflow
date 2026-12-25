@@ -1,11 +1,13 @@
 //! Las rutas. Cada módulo agrupa las de un asunto.
 
+mod agentes;
+mod auth;
 mod caos;
 mod casos;
 mod estado;
 mod eventos;
 mod jornada;
-mod motor;
+mod mcp;
 mod seguridad;
 mod web;
 
@@ -19,6 +21,7 @@ use axum::{Json, Router, middleware};
 use serde::de::DeserializeOwned;
 
 use crate::App;
+use crate::agentes::Agente;
 use crate::error::Error;
 use crate::motor::FalloMotor;
 
@@ -30,9 +33,10 @@ pub fn router(app: Arc<App>) -> Router {
     Router::new()
         .route("/api/estado", get(estado::estado))
         .route("/api/eventos", get(eventos::flujo))
-        .route("/api/motor/conectar", post(motor::conectar))
-        .route("/api/motor/modelos", get(motor::modelos))
-        .route("/api/ajustes", put(motor::ajustar))
+        .route("/api/agentes/{id}", put(agentes::ajustar))
+        .route("/api/agentes/{id}/conectar", post(agentes::conectar))
+        .route("/api/agentes/{id}/desconectar", post(agentes::desconectar))
+        .route("/api/agentes/{id}/modelos", get(agentes::modelos))
         .route("/api/caos", get(caos::catalogo).post(caos::desatar))
         .route("/api/casos", post(caos::escribir))
         .route("/api/casos/{id}", get(casos::detalle))
@@ -47,6 +51,14 @@ pub fn router(app: Arc<App>) -> Router {
             "/api/{*resto}",
             any(|| async { Error::no_encontrado("Esa ruta no existe") }),
         )
+        .route("/mcp/{ficha}", post(mcp::atender))
+        // Algunos programas preguntan aquí si hace falta identificarse: no.
+        .route(
+            "/.well-known/{*resto}",
+            any(|| async { Error::no_encontrado("Esa ruta no existe") }),
+        )
+        .route("/auth/callback", get(auth::vuelta))
+        .route("/auth/estilo.css", get(auth::estilo))
         .method_not_allowed_fallback(|| async {
             Error::api(
                 StatusCode::METHOD_NOT_ALLOWED,
@@ -97,27 +109,12 @@ fn numero(texto: &str) -> Result<i64, Error> {
         .map_err(|_| Error::no_encontrado("Ese identificador no existe"))
 }
 
-/// El modelo con el que se va a trabajar, o el motivo por el que no se puede empezar.
-async fn motor_listo(app: &App) -> Result<String, Error> {
-    app.motor.listo().await.map_err(error_del_motor)?;
-    let elegido = app.almacen.leer(crate::ajustes::leer)?.modelo;
-    let predeterminado = || {
-        app.motor
-            .informe()
-            .modelo_predeterminado()
-            .map(str::to_owned)
-    };
-    Ok(elegido
-        .or_else(predeterminado)
-        .unwrap_or_else(|| "predeterminado".to_owned()))
-}
-
-fn error_del_motor(fallo: FalloMotor) -> Error {
-    let mensaje = fallo.mensaje();
+fn error_del_motor(fallo: FalloMotor, agente: Agente) -> Error {
+    let mensaje = fallo.mensaje(agente);
     match fallo {
         FalloMotor::SinSesion => Error::conflicto("sin_sesion", mensaje),
         FalloMotor::SinCupo => Error::conflicto("sin_cupo", mensaje),
-        FalloMotor::Caido(_) => Error::api(
+        _ => Error::api(
             StatusCode::SERVICE_UNAVAILABLE,
             "motor_no_disponible",
             mensaje,

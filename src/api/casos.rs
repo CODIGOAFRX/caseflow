@@ -7,7 +7,8 @@ use axum::extract::{Path, State};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::{Cuerpo, motor_listo, numero};
+use super::agentes::disponibles;
+use super::{Cuerpo, numero};
 use crate::App;
 use crate::bd::tablas::{self, Tabla};
 use crate::casos;
@@ -39,7 +40,7 @@ pub async fn reintentar(
     Path(id): Path<String>,
 ) -> Resultado<Json<Value>> {
     let id = numero(&id)?;
-    motor_listo(&app).await?;
+    disponibles(&app).await?;
     let caso = app.almacen.escribir(|tx| {
         recuperar_fallido(tx, id)?;
         casos::exigir(tx, id)

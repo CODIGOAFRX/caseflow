@@ -112,6 +112,7 @@ pub struct Contexto {
     pub pedido: Option<String>,
     pub respondido: bool,
     pub cerrado: bool,
+    pub agente: Option<String>,
 }
 
 impl Contexto {
@@ -131,6 +132,8 @@ pub struct Llamada<'a> {
     pub argumentos: Value,
     /// Número de llamada dentro del intento en curso, empezando por 1.
     pub numero: u32,
+    /// Quién la hace.
+    pub agente: &'a str,
 }
 
 /// Lo que se devuelve al motor.
@@ -158,8 +161,13 @@ pub fn ejecutar(almacen: &Almacen, caso: i64, llamada: Llamada<'_>) -> Resultado
         let Some(contexto) = contexto(tx, caso)? else {
             return Ok(Respuesta::error("caso_no_activo", "Ese caso ya no existe"));
         };
-        // Fuera del turno del caso no se registra ni se toca nada.
-        if contexto.estado != estado::EN_CURSO && contexto.estado != estado::ESPERANDO_APROBACION {
+        // Fuera del turno del caso no se registra ni se toca nada: ni cuando ya no está en curso
+        // ni cuando ha pasado a manos de otro agente.
+        let ajeno = contexto.agente.as_deref() != Some(llamada.agente);
+        if ajeno
+            || contexto.estado != estado::EN_CURSO
+                && contexto.estado != estado::ESPERANDO_APROBACION
+        {
             return Ok(Respuesta::error(
                 "caso_no_activo",
                 "El caso ya no está en tus manos",
@@ -180,7 +188,7 @@ pub fn ejecutar(almacen: &Almacen, caso: i64, llamada: Llamada<'_>) -> Resultado
 }
 
 fn contexto(con: &Connection, caso: i64) -> Resultado<Option<Contexto>> {
-    let sql = "SELECT jornada, estado, pedido, respondido, cierre_resultado IS NOT NULL FROM casos WHERE id = ?1";
+    let sql = "SELECT jornada, estado, pedido, respondido, cierre_resultado IS NOT NULL, agente FROM casos WHERE id = ?1";
     let fila = con.query_row(sql, [caso], |f| {
         Ok(Contexto {
             caso,
@@ -189,6 +197,7 @@ fn contexto(con: &Connection, caso: i64) -> Resultado<Option<Contexto>> {
             pedido: f.get(2)?,
             respondido: f.get(3)?,
             cerrado: f.get(4)?,
+            agente: f.get(5)?,
         })
     });
     Ok(fila.optional()?)

@@ -3,12 +3,17 @@ name = "caseflow"
 version = "1.0.0"
 edition = "2024"
 rust-version = "1.89"
-description = "Un agente de atención al cliente que se ve trabajar"
+description = "Agentes de atención al cliente que se ven trabajar"
 publish = false
 
 [dependencies]
 axum = "0.8.9"
+base64 = "0.22"
 futures-util = "0.3.34"
+# TLS del sistema: en Windows no hay que compilar ninguna librería de C para hablar con OpenAI.
+reqwest = { version = "0.13.5", default-features = false, features = ["form", "json", "native-tls", "query", "system-proxy"] }
+# Azar, SHA-256 y firma RSA para la entrada con ChatGPT.
+ring = "0.17.14"
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
@@ -21,6 +26,7 @@ tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 [dev-dependencies]
 futures-util = "0.3.34"
 http-body-util = "0.1.5"
+reqwest = { version = "0.13.5", default-features = false, features = ["json"] }
 
 [lints.rust]
 unsafe_code = "forbid"

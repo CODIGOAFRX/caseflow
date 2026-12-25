@@ -1,5 +1,6 @@
 import { duracion, euros, h, plural } from './dom.js';
 import { etiqueta, marca } from './estados.js';
+import { companero } from '../equipo.js';
 import { crearFicha } from './ficha.js';
 
 /** La columna de la derecha: firmas pendientes, lista de casos y, al abrir uno, su ficha. */
@@ -18,14 +19,14 @@ export function crearPanelCasos(panel, { estado, fuente, avisar, recargar }) {
       filas.set(c.id, f);
       lista.append(f);
     }
-    const firma = `${c.estado}|${c.resultado}`;
+    const firma = `${c.estado}|${c.resultado}|${c.agente}`;
     if (f.dataset.firma === firma) return;
     const recien = f.dataset.firma && c.estado === 'resuelto', conFoco = f.contains(document.activeElement);
     Object.assign(f.dataset, { firma, estado: c.estado, resultado: c.resultado ?? '' });
     f.replaceChildren(h('button', { type: 'button', onclick: () => abrir(c.id) },
       marca(c),
       h('span.quien', null, h('b', null, c.cliente.nombre), h('span', { lang: c.idioma }, c.asunto)),
-      h('span.estado', null, etiqueta(c))));
+      h('span.estado', null, etiqueta(c), c.agente && c.estado !== 'pendiente' ? h('span.de-quien', { dataset: { agente: c.agente } }, companero(c.agente).nombre) : null)));
     f.classList.toggle('recien', Boolean(recien));
     if (conFoco) f.firstChild.focus();
     if (c.estado === 'en_curso') f.scrollIntoView({ block: 'nearest' });

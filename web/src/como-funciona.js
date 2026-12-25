@@ -2,7 +2,7 @@ import '@fontsource-variable/hanken-grotesk';
 import './estilos/base.css';
 import './estilos/como-funciona.css';
 import { crearEscena } from './oficina/escena.js';
-import { camino, ZONAS } from './oficina/rutas.js';
+import { camino, puesto } from './oficina/rutas.js';
 import { pintarCronometro } from './interfaz/cronometro.js';
 import { pintarEsquema } from './interfaz/esquema.js';
 import { tema } from './tema.js';
@@ -14,8 +14,8 @@ const estrecho = matchMedia('(max-width: 860px)');
 const LADO = Math.PI / 4;
 const PARADAS = [
   { zona: 'correo', postura: 'cafe', x: 0, y: 0.75, z: 0, zoom: 1, lado: LADO },
-  { zona: 'bandeja', postura: 'entregar', x: 1.5, y: 1.5, z: 0.5, zoom: 2.5, lado: LADO + 0.12 },
-  { zona: 'correo', postura: 'teclear', x: 0, y: 1.3, z: 0.4, zoom: 3, lado: LADO - 0.2 },
+  { zona: 'bandeja', postura: 'entregar', x: 2.6, y: 1.5, z: 0.5, zoom: 2.5, lado: LADO + 0.12 },
+  { zona: 'correo', postura: 'teclear', x: -0.6, y: 1.3, z: 0.4, zoom: 3, lado: LADO - 0.2 },
   { zona: 'archivo', postura: 'buscar', x: -4.3, y: 1.4, z: -3.9, zoom: 2.7, lado: LADO + 0.1 },
   { zona: 'politicas', postura: 'leer', x: -1.5, y: 1.4, z: -3.9, zoom: 2.7, lado: LADO + 0.25 },
   { zona: 'almacen', postura: 'alcanzar', x: 4.4, y: 1.5, z: -3.6, zoom: 2.4, lado: LADO - 0.25 },
@@ -34,6 +34,7 @@ await document.fonts.load('700 20px "Hanken Grotesk Variable"').catch(() => {});
 const lienzo = document.querySelector('#oficina'), recorrido = document.querySelector('#recorrido');
 const capitulos = [...recorrido.querySelectorAll('.capitulo')];
 const oficina = crearEscena(lienzo, tema);
+oficina.personajes.forEach((p, i) => { p.raiz.visible = true; p.postura('teclear'); oficina.muebles.sitios[i].ocupar(true); });
 oficina.muebles.tablero.refrescar(Array.from({ length: 10 }, (_, i) => ({ numero: i + 1, estado: i < 5 ? 'resuelto' : i === 5 ? 'en_curso' : 'pendiente' })));
 
 /** Progreso continuo: 2,5 es estar a medio camino entre el tercer capítulo y el cuarto. Sale sólo de la posición del scroll. */
@@ -52,11 +53,11 @@ function colocar(p) {
   const lejos = Math.sin(u * Math.PI) * 0.45;
   oficina.vista({ x: mezcla(a.x, b.x, u), y: mezcla(a.y, b.y, u), z: mezcla(a.z, b.z, u), zoom: mezcla(a.zoom, b.zoom, u) * (1 - (menosMovimiento.matches ? 0 : lejos * 0.5)), lado: mezcla(a.lado, b.lado, u) });
 
-  const personaje = oficina.personaje, { curva } = tramos[i], pos = curva.getPointAt(u), dir = curva.getTangentAt(u);
+  const personaje = oficina.personajes[0], { curva } = tramos[i], pos = curva.getPointAt(u), dir = curva.getTangentAt(u);
   const andando = u > 0.001 && u < 0.999 && a.zona !== b.zona;
   personaje.raiz.position.set(pos.x, 0, pos.z);
   const quieto = u < 0.5 ? a : b;
-  personaje.raiz.rotation.y = andando ? Math.atan2(dir.x, dir.z) : ZONAS[quieto.zona].mira;
+  personaje.raiz.rotation.y = andando ? Math.atan2(dir.x, dir.z) : puesto(quieto.zona).mira;
   personaje.andar(andando && moviendo > 0);
   personaje.postura(andando ? 'de_pie' : quieto.postura);
 }

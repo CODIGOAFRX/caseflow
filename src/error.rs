@@ -13,6 +13,11 @@ pub enum Error {
         codigo: &'static str,
         mensaje: String,
     },
+    /// Falta instalar el programa oficial de un agente; se dice de dónde sacarlo.
+    SinPrograma {
+        mensaje: String,
+        descarga: &'static str,
+    },
 }
 
 pub type Resultado<T> = Result<T, Error>;
@@ -46,7 +51,7 @@ impl std::fmt::Display for Error {
             Self::Bd(e) => write!(f, "base de datos: {e}"),
             Self::Json(e) => write!(f, "JSON: {e}"),
             Self::Es(e) => write!(f, "sistema: {e}"),
-            Self::Api { mensaje, .. } => f.write_str(mensaje),
+            Self::Api { mensaje, .. } | Self::SinPrograma { mensaje, .. } => f.write_str(mensaje),
         }
     }
 }
@@ -74,6 +79,13 @@ impl From<std::io::Error> for Error {
 impl IntoResponse for Error {
     fn into_response(self) -> Response {
         let (estado, codigo, mensaje) = match self {
+            Self::SinPrograma { mensaje, descarga } => {
+                let error = serde_json::json!(
+                    { "codigo": "sin_programa", "mensaje": mensaje, "descarga": descarga }
+                );
+                let cuerpo = serde_json::json!({ "error": error });
+                return (StatusCode::CONFLICT, Json(cuerpo)).into_response();
+            }
             Self::Api {
                 estado,
                 codigo,

@@ -42,7 +42,15 @@ pub async fn proteger(State(puerto): State<u16>, peticion: Request, siguiente: N
         .get(header::ORIGIN)
         .filter(|origen| WEB_PUBLICADA.iter().any(|web| *origen == *web))
         .cloned();
-    let mut respuesta = match comprobar(puerto, peticion.method(), peticion.headers()) {
+    // El MCP lo usan programas de este equipo, no navegadores.
+    let para_programas = peticion.uri().path().starts_with("/mcp/");
+    let revisada = comprobar(
+        puerto,
+        peticion.method(),
+        peticion.headers(),
+        para_programas,
+    );
+    let mut respuesta = match revisada {
         Ok(()) if publicada.is_some() && peticion.method() == Method::OPTIONS => {
             let mut permiso = StatusCode::NO_CONTENT.into_response();
             for (nombre, valor) in PERMISOS {
@@ -72,7 +80,12 @@ pub async fn proteger(State(puerto): State<u16>, peticion: Request, siguiente: N
     respuesta
 }
 
-fn comprobar(puerto: u16, metodo: &Method, cabeceras: &HeaderMap) -> Result<(), &'static str> {
+fn comprobar(
+    puerto: u16,
+    metodo: &Method,
+    cabeceras: &HeaderMap,
+    para_programas: bool,
+) -> Result<(), &'static str> {
     let propios = [format!("127.0.0.1:{puerto}"), format!("localhost:{puerto}")];
     let texto = |nombre| {
         cabeceras
@@ -81,6 +94,14 @@ fn comprobar(puerto: u16, metodo: &Method, cabeceras: &HeaderMap) -> Result<(), 
     };
     if !texto(header::HOST.as_str()).is_some_and(|host| propios.iter().any(|p| p == host)) {
         return Err("Sólo se atiende en localhost");
+    }
+    if para_programas {
+        // Ahí la llave es la ficha de la dirección; una web, que siempre manda `Origin`, no entra.
+        return if cabeceras.contains_key(header::ORIGIN) {
+            Err("Origen no permitido")
+        } else {
+            Ok(())
+        };
     }
     if matches!(*metodo, Method::GET | Method::HEAD | Method::OPTIONS) {
         return Ok(());

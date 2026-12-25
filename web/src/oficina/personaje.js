@@ -4,19 +4,19 @@ import { anillo, caja, capsula, cilindro, esfera, grupo, material } from './piez
 const mezclar = THREE.MathUtils.lerp;
 
 /**
- * Mateo. Cada articulación es un grupo con el pivote en su sitio; las posturas son
+ * Un miembro del equipo. Cada articulación es un grupo con el pivote en su sitio; las posturas son
  * ángulos de destino y cada fotograma se acerca a ellos, así cualquier gesto enlaza con el siguiente.
  */
-export function crearPersonaje(tema) {
-  const piel = material(0xf3c3a2, { rugosidad: 0.62 });
-  const pelo = material(0x5b3a24, { rugosidad: 0.7 });
-  const jersey = material(tema.jersey);
-  const rombo = material(tema.rombo);
+export function crearPersonaje(aspecto) {
+  const piel = material(aspecto.piel, { rugosidad: 0.62 });
+  const pelo = material(aspecto.pelo, { rugosidad: 0.7 });
+  const jersey = material(aspecto.jersey);
+  const detalle = material(aspecto.detalle);
   const camisa = material(0xf4f5f7);
-  const pana = material(tema.pantalon);
+  const pana = material(aspecto.pantalon);
   const zapato = material(0x4a2a1b, { rugosidad: 0.35 });
-  const lana = material(tema.bufanda, { rugosidad: 0.95 });
-  const lanaClara = material(tema.bufandaRaya, { rugosidad: 0.95 });
+  const lana = material(aspecto.bufanda, { rugosidad: 0.95 });
+  const lanaClara = material(aspecto.raya, { rugosidad: 0.95 });
   const pasta = material(0x17181c, { rugosidad: 0.25 });
   const tinta = material(0x17181c, { rugosidad: 0.4 });
 
@@ -31,13 +31,18 @@ export function crearPersonaje(tema) {
   };
   const piernaI = pierna(-1), piernaD = pierna(1);
 
-  const torso = grupo(capsula(0.27, 0.2, jersey, 0, 0.27, 0), cilindro(0.262, 0.255, 0.06, material(tema.rombo), 0, 0.0, 0));
+  const torso = grupo(capsula(0.27, 0.2, jersey, 0, 0.27, 0), cilindro(0.262, 0.255, 0.06, detalle, 0, 0.0, 0));
   torso.children[0].scale.set(1.04, 1, 0.86);
   torso.children[1].scale.set(1.04, 1, 0.86);
-  for (const [x, y] of [[0, 0.33], [0, 0.13], [-0.13, 0.23], [0.13, 0.23]]) {
-    const r = caja(0.1, 0.1, 0.02, rombo, x, y - 0.05, 0.225 - Math.abs(x) * 0.24, 0.008);
+  if (aspecto.dibujo === 'rombos') for (const [x, y] of [[0, 0.33], [0, 0.13], [-0.13, 0.23], [0.13, 0.23]]) {
+    const r = caja(0.1, 0.1, 0.02, detalle, x, y - 0.05, 0.225 - Math.abs(x) * 0.24, 0.008);
     r.rotation.set(0, x * 1.5, Math.PI / 4);
     torso.add(r);
+  }
+  else for (const y of [0.12, 0.24, 0.36]) {
+    const f = cilindro(0.274, 0.274, 0.045, detalle, 0, y, 0);
+    f.scale.set(1.04, 1, 0.86);
+    torso.add(f);
   }
 
   const brazo = (lado) => {
@@ -62,22 +67,42 @@ export function crearPersonaje(tema) {
   cabo.rotation.z = 0.1;
 
   const craneo = caja(0.62, 0.58, 0.54, piel, 0, 0, 0, 0.23);
-  const flequillo = caja(0.655, 0.2, 0.56, pelo, 0, 0.43, -0.015, 0.1);
-  const raya = caja(0.4, 0.14, 0.16, pelo, 0.115, 0.4, 0.225, 0.07);
-  raya.rotation.z = -0.16;
-  const mechon = caja(0.2, 0.11, 0.13, pelo, -0.2, 0.425, 0.225, 0.055);
-  mechon.rotation.z = 0.3;
-  const remolino = capsula(0.022, 0.09, pelo, -0.08, 0.66, -0.12);
-  remolino.rotation.z = 0.5;
-  const nuca = caja(0.645, 0.36, 0.22, pelo, 0, 0.17, -0.19, 0.1);
-  const nariz = capsula(0.052, 0.045, material(0xeda988, { rugosidad: 0.55 }), 0, 0.235, 0.285);
-  const mofletes = [-1, 1].map((l) => { const m = esfera(0.055, material(0xf09c86), l * 0.2, 0.17, 0.236); m.scale.z = 0.35; m.castShadow = false; return m; });
+  const PEINADOS = {
+    raya() {
+      const raya = caja(0.4, 0.14, 0.16, pelo, 0.115, 0.4, 0.225, 0.07), mechon = caja(0.2, 0.11, 0.13, pelo, -0.2, 0.425, 0.225, 0.055), remolino = capsula(0.022, 0.09, pelo, -0.08, 0.66, -0.12);
+      raya.rotation.z = -0.16;
+      mechon.rotation.z = 0.3;
+      remolino.rotation.z = 0.5;
+      return [caja(0.655, 0.2, 0.56, pelo, 0, 0.43, -0.015, 0.1), raya, mechon, remolino, caja(0.645, 0.36, 0.22, pelo, 0, 0.17, -0.19, 0.1)];
+    },
+    mono() {
+      const lados = [-1, 1].map((l) => caja(0.13, 0.4, 0.34, pelo, l * 0.3, 0.14, -0.07, 0.06));
+      const goma = anillo(0.12, 0.035, lana, 0, 0.66, -0.12);
+      goma.rotation.x = Math.PI / 2 - 0.35;
+      return [caja(0.67, 0.22, 0.58, pelo, 0, 0.42, -0.015, 0.1), caja(0.56, 0.12, 0.13, pelo, 0, 0.4, 0.235, 0.055), caja(0.655, 0.44, 0.24, pelo, 0, 0.1, -0.19, 0.1), ...lados, goma, esfera(0.2, pelo, 0, 0.8, -0.17)];
+    },
+    gorro() {
+      const punto = material(aspecto.gorro, { rugosidad: 0.95 });
+      const copa = esfera(0.345, punto, 0, 0.44, -0.02);
+      copa.scale.set(1, 0.92, 0.88);
+      const vuelta = cilindro(0.352, 0.362, 0.15, material(aspecto.detalle, { rugosidad: 0.95 }), 0, 0.39, -0.01, 40);
+      vuelta.scale.z = 0.9;
+      return [copa, vuelta, esfera(0.105, material(0xffffff, { rugosidad: 1 }), 0, 0.82, -0.04), caja(0.64, 0.26, 0.2, pelo, 0, 0.16, -0.2, 0.09), ...[-1, 1].map((l) => caja(0.07, 0.2, 0.16, pelo, l * 0.305, 0.2, 0.09, 0.03))];
+    },
+  };
+  const nariz = capsula(0.052, 0.045, material(aspecto.nariz, { rugosidad: 0.55 }), 0, 0.235, 0.285);
+  const mofletes = [-1, 1].map((l) => { const m = esfera(0.055, material(aspecto.moflete), l * 0.2, 0.17, 0.236); m.scale.z = 0.35; m.castShadow = false; return m; });
   const orejas = [-1, 1].map((l) => { const o = esfera(0.075, piel, l * 0.315, 0.25, 0); o.scale.set(0.5, 1, 0.8); return o; });
 
   const ojos = [-1, 1].map((l) => { const o = esfera(0.036, tinta, l * 0.135, 0.285, 0.262); o.scale.set(1, 1.25, 0.6); o.castShadow = false; return o; });
   const cejas = [-1, 1].map((l) => { const c = capsula(0.016, 0.075, pelo, l * 0.14, 0.43, 0.285); c.rotation.z = Math.PI / 2; return c; });
+  const extras = [];
+  if (aspecto.pendientes) for (const l of [-1, 1]) extras.push(anillo(0.045, 0.012, material(aspecto.pendientes, { rugosidad: 0.25, metal: 0.7 }), l * 0.36, 0.12, 0.02));
+  if (aspecto.barba) extras.push(caja(0.56, 0.2, 0.3, pelo, 0, -0.02, 0.135, 0.09), ...[-1, 1].map((l) => { const b = capsula(0.028, 0.08, pelo, l * 0.06, 0.182, 0.285); b.rotation.z = Math.PI / 2 - l * 0.25; return b; }));
+
   const cristal = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 0, transparent: true, opacity: 0.2, clearcoat: 1 });
   const gafas = grupo(caja(0.07, 0.022, 0.03, pasta, 0, 0.29, 0.315, 0.01));
+  gafas.visible = Boolean(aspecto.gafas);
   for (const l of [-1, 1]) {
     const aro = anillo(0.103, 0.019, pasta, l * 0.138, 0.285, 0.31);
     const lente = new THREE.Mesh(new THREE.CircleGeometry(0.1, 28), cristal);
@@ -88,8 +113,9 @@ export function crearPersonaje(tema) {
   boca.geometry = new THREE.TorusGeometry(0.055, 0.011, 8, 20, Math.PI);
   boca.rotation.z = Math.PI;
   boca.castShadow = false;
+  if (aspecto.barba) boca.position.z = 0.29;
 
-  const cabeza = grupo(craneo, flequillo, raya, mechon, remolino, nuca, nariz, boca, gafas, ...mofletes, ...orejas, ...ojos, ...cejas);
+  const cabeza = grupo(craneo, ...PEINADOS[aspecto.peinado](), ...extras, nariz, boca, gafas, ...mofletes, ...orejas, ...ojos, ...cejas);
   cabeza.position.y = 0.66;
 
   const tronco = grupo(torso, brazoI.g, brazoD.g, vuelta, vuelta2, cabo, cabeza);
@@ -102,7 +128,7 @@ export function crearPersonaje(tema) {
   const papel = caja(0.24, 0.3, 0.012, material(0xffffff), 0, -0.36, 0.09, 0.004);
   papel.rotation.x = -0.5;
   papel.visible = false;
-  const taza = grupo(cilindro(0.07, 0.06, 0.13, material(tema.taza, { rugosidad: 0.35 }), 0, 0, 0), anillo(0.042, 0.012, material(tema.taza, { rugosidad: 0.35 }), 0.08, 0.065, 0));
+  const taza = grupo(cilindro(0.07, 0.06, 0.13, material(aspecto.taza, { rugosidad: 0.35 }), 0, 0, 0), anillo(0.042, 0.012, material(aspecto.taza, { rugosidad: 0.35 }), 0.08, 0.065, 0));
   taza.position.set(0, -0.36, 0.09);
   taza.visible = false;
   brazoD.antebrazo.add(papel, taza);

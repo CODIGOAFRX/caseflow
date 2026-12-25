@@ -1,0 +1,12 @@
+:root {
+  color-scheme: light;
+  font: 400 1rem/1.45 "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, sans-serif;
+  color: #1d2a31;
+  background: #d3e4ea;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { min-height: 100vh; display: grid; place-items: center; padding: 24px; -webkit-font-smoothing: antialiased; }
+main { display: grid; justify-items: center; gap: 14px; width: min(100%, 27rem); padding: 40px 28px; border-radius: 16px; background: #fff; box-shadow: 0 18px 40px -20px rgb(28 62 77 / .45); text-align: center; }
+.retrato svg { display: block; width: 72px; height: 72px; }
+h1 { font-size: 1.5rem; font-weight: 720; letter-spacing: -.02em; line-height: 1.12; text-wrap: balance; }
+p { color: #45606c; text-wrap: pretty; }

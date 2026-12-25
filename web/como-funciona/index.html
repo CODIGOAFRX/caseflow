@@ -14,7 +14,7 @@
 <meta property="og:description" content="El recorrido de un caso, paso a paso: del mensaje del cliente a la campana, con el agente, las normas, la base de datos y la firma humana.">
 <meta property="og:url" content="https://www.pedrogomez.dev/proyecto/caseflow/como-funciona/">
 <meta property="og:image" content="https://www.pedrogomez.dev/proyecto/caseflow/og.jpg">
-<meta property="og:image:alt" content="La oficina de Mateo durante una jornada, con la lista de casos y una firma pendiente">
+<meta property="og:image:alt" content="Tres personas trabajando en la oficina, con la lista de casos a la derecha">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icono.svg" type="image/svg+xml">
 <script type="module" src="/src/como-funciona.js"></script>
@@ -34,7 +34,7 @@
   <section class="capitulo portada">
     <div class="texto">
       <h1>Qué pasa desde que escribe un cliente hasta que suena la campana</h1>
-      <p class="entrada">Mateo es un modelo de OpenAI con once herramientas. Decide qué hacer, pero no toca nada: lo pide, y un servidor escrito en Rust comprueba si puede. Baja y acompáñalo en un caso.</p>
+      <p class="entrada">En la mesa hay hasta tres personas, y cada una es una IA distinta: Mateo es ChatGPT, Vera es Claude y Nico es Gemini. Deciden qué hacer, pero no tocan nada: lo piden, y un servidor escrito en Rust comprueba si pueden. Baja y acompaña a Mateo en un caso.</p>
       <ul class="indice" aria-label="En esta página"><li><a href="#piezas">Las piezas</a></li><li><a href="#cronometro">Un caso cronometrado</a></li><li><a href="#decisiones">Las decisiones</a></li><li><a href="#preguntas">Preguntas difíciles</a></li><li><a href="#hecho">Cómo se hizo</a></li></ul>
     </div>
   </section>
@@ -46,30 +46,27 @@
       <pre translate="no"><code>POST /api/caos
 { "casos": { "talla": 2, "perdido": 1, "trampa": 1 },
   "idiomas": ["es", "fr", "ca"] }</code></pre>
-      <p>Los casos quedan en cola. Mateo los coge de uno en uno, primero los urgentes. No hay que pedirle nada por chat.</p>
+      <p>Los casos quedan en cola. Quien está libre coge el siguiente, primero los urgentes. No hay que pedirles nada por chat, y dos nunca cogen el mismo: elegirlo y apuntarse es una sola operación en la base de datos.</p>
     </div>
   </section>
 
   <section class="capitulo">
     <div class="texto">
-      <h2>Cada caso estrena conversación</h2>
-      <p>El servidor habla con <code>codex app-server</code>, el programa oficial de OpenAI que usa la sesión de ChatGPT del ordenador. Por cada caso abre un hilo nuevo y vacío.</p>
-      <pre translate="no"><code>thread/start
-{ "model": "gpt-6.2-sol",
-  "ephemeral": true,
-  "isolatedDynamicTools": true,
-  "environments": [],
-  "dynamicTools": [ …once herramientas ] }</code></pre>
-      <p><code>isolatedDynamicTools</code> es la línea importante: el agente se queda sin terminal, sin archivos y sin internet. Y como el hilo es nuevo, los datos de un cliente nunca aparecen en el caso de otro.</p>
+      <h2>Cada cuenta entra por su puerta</h2>
+      <p>CaseFlow no pide claves: trabaja con tu suscripción. Con ChatGPT usa la entrada que OpenAI ofrece a las aplicaciones de código abierto. Con Claude y con Google pone a trabajar su programa oficial, sin modificar, y no ve tu contraseña ni tu sesión.</p>
+      <pre translate="no"><code>Mateo  POST api.openai.com/v1/responses
+Vera   claude -p --tools "" --strict-mcp-config
+Nico   agy acp</code></pre>
+      <p>Las tres reciben las mismas instrucciones y las mismas once herramientas de la tienda. A Vera se le quitan todas las demás. Si Nico intenta usar otra, se le niega o se le corta el turno. Y cada caso estrena conversación, así que los datos de un cliente nunca aparecen en el de otro.</p>
     </div>
   </section>
 
   <section class="capitulo">
     <div class="texto">
       <h2>El agente pide y el servidor ejecuta</h2>
-      <p>Cuando el modelo necesita algo, para y lo pide. No escribe SQL ni conoce la base de datos: elige una herramienta y rellena sus argumentos.</p>
-      <pre translate="no"><code>item/tool/call
-{ "tool": "consultar_pedido",
+      <p>Cuando el modelo necesita algo, para y lo pide. No escribe SQL ni conoce la base de datos: elige una herramienta y rellena sus argumentos. Claude y Gemini lo hacen por MCP, el enchufe común de las herramientas para IA.</p>
+      <pre translate="no"><code>tools/call
+{ "name": "consultar_pedido",
   "arguments": { "pedido": "CB-1048" } }</code></pre>
       <p>El servidor busca, contesta con lo justo y guarda dos eventos: lo que se pidió y lo que salió. Con el segundo, Mateo cierra el cajón y sigue.</p>
     </div>
@@ -122,13 +119,13 @@ data: { "tipo": "caso.resuelto", "caso": 6,
 
 <section class="bloque" id="piezas">
   <h2>Las cuatro piezas</h2>
-  <p class="entrada">Todo corre en un portátil. Lo único que sale a internet es la conversación con el modelo.</p>
+  <p class="entrada">Todo corre en tu ordenador. Lo único que sale a internet es la conversación con cada modelo.</p>
   <div class="esquema" id="esquema"></div>
   <dl class="piezas">
     <div><dt>Navegador</dt><dd>Dibuja la oficina con Three.js y JavaScript sin framework. No decide nada: recibe eventos y los representa en orden.</dd></div>
     <div><dt>Servidor</dt><dd>Rust con axum y tokio. Lleva la cola, aplica las normas, guarda y reparte los eventos. Es el único que escribe en la base de datos.</dd></div>
     <div><dt>Base de datos</dt><dd>SQLite en un archivo. Guarda la tienda, los casos, las operaciones y un registro de eventos en el que se escribe y no se corrige.</dd></div>
-    <div><dt>Agente</dt><dd>Codex app-server, de OpenAI, con la cuenta de ChatGPT de quien lo ejecuta. Se habla con él por la entrada y la salida estándar, una línea de JSON por mensaje.</dd></div>
+    <div><dt>Agentes</dt><dd>De uno a tres, según las cuentas que conectes. Cada uno lleva un caso y trabajan a la vez. El servidor los trata igual: si uno se queda sin cupo, su caso vuelve a la cola y siguen los demás.</dd></div>
   </dl>
 </section>
 
@@ -141,25 +138,26 @@ data: { "tipo": "caso.resuelto", "caso": 6,
 <section class="bloque" id="decisiones">
   <h2>Las decisiones, y lo que descarté</h2>
   <div class="decisiones">
-    <article><h3>Codex app-server en vez de la API de pago</h3><p>Quería conectar mi agente de ChatGPT de verdad. Un GPT personalizado no se puede llamar desde fuera, y los agentes de empresa se pueden lanzar, pero su API no devuelve la respuesta. App-server sí: usa mi sesión y deja definir herramientas propias.</p></article>
+    <article><h3>Tu suscripción en vez de una clave</h3><p>Una clave de API se paga aparte y hay que saber crearla. Casi todo el mundo que prueba esto ya paga ChatGPT, Claude o Google. Cada compañía permite usarla de una forma, y CaseFlow sigue la de cada una: OpenAI da permiso a la aplicación; las otras dos piden que trabaje su propio programa.</p></article>
     <article><h3>Herramientas de negocio en vez de acceso a la base</h3><p>«Emite un reembolso de 30 €» se puede validar, limitar y apuntar con nombre y motivo. «Ejecuta este SQL», no. Once verbos concretos también gastan menos tokens que explicar un esquema entero.</p></article>
-    <article><h3>SQLite en vez de PostgreSQL</h3><p>Hay un único proceso que escribe y la demo tiene que arrancar sin instalar nada. Con varios servidores o varios agentes a la vez, cambiaría a PostgreSQL, y el resto del diseño se quedaría igual.</p></article>
+    <article><h3>SQLite en vez de PostgreSQL</h3><p>Los tres agentes piden, pero sólo escribe el servidor, y se instala sin base de datos aparte. Con varios servidores cambiaría a PostgreSQL, y el resto del diseño se quedaría igual.</p></article>
     <article><h3>SSE en vez de WebSocket</h3><p>Los eventos van en un solo sentido, y SSE trae de serie la reconexión con el último número recibido. Las órdenes van por HTTP normal.</p></article>
-    <article><h3>Un agente en vez de cinco</h3><p>Un caso de tienda son cinco u ocho pasos seguidos, cada uno depende del anterior. Repartirlo entre agentes añadiría coste y malentendidos. Si hiciera falta ir más rápido, pondría más agentes en paralelo, uno por caso: habría que cambiar cómo se reparte la cola, no las herramientas.</p></article>
-    <article><h3>La web se conecta a tu ordenador</h3><p>OpenAI permite usar la cuenta de ChatGPT en una aplicación local, no en una web abierta a otras personas. Por eso la página publicada no lleva agente dentro: se conecta al CaseFlow que tengas abierto, con permiso del navegador, y trabaja con tu cuenta. El servidor sólo acepta órdenes de esta web y de la suya propia.</p></article>
+    <article><h3>Un caso, un agente</h3><p>Un caso de tienda son cinco u ocho pasos seguidos y cada uno depende del anterior. Repartir un caso entre varios añadiría coste y malentendidos. Lo que se reparte es la cola: tres agentes son tres casos a la vez.</p></article>
+    <article><h3>Un programa en vez de una web</h3><p>Las suscripciones se pueden usar en el ordenador de su dueño, no en una web abierta a otras personas. Por eso CaseFlow se descarga. Esta página no lleva agentes dentro: si tienes el programa abierto y le das permiso al navegador, se conecta con él.</p></article>
   </div>
 </section>
 
 <section class="bloque" id="preguntas">
   <h2>Preguntas difíciles</h2>
   <div class="preguntas">
-    <details name="p"><summary>¿Cómo sé que la animación no está preparada?</summary><p>Conecta tu ChatGPT y escribe tú un mensaje en el panel de Caos: no hay guion posible para una frase que acabas de inventar. Después abre la base de datos y busca el cambio.</p><p>Abre también cualquier caso y pulsa «Ver los datos» en un paso: es la respuesta del servidor, sin retocar.</p></details>
+    <details name="p"><summary>¿Cómo sé que la animación no está preparada?</summary><p>Conecta una cuenta y escribe tú un mensaje en el panel de Caos: no hay guion posible para una frase que acabas de inventar. Después abre la base de datos y busca el cambio.</p><p>Abre también cualquier caso y pulsa «Ver los datos» en un paso: es la respuesta del servidor, sin retocar.</p></details>
     <details name="p"><summary>¿Y si un cliente intenta manipular al agente?</summary><p>Uno de los diez casos lo intenta. El modelo suele darse cuenta, pero la seguridad no depende de eso. El servidor sólo deja reembolsar si hay un cobro duplicado o una devolución por defecto registrada, nunca más de lo pagado, y por encima de 100 € hace falta una firma. ¿Podrían convencerlo de que una prenda buena llegó rota? Sí, como a una persona. Pero el daño máximo es el precio de esa prenda, y queda apuntado.</p></details>
-    <details name="p"><summary>¿Qué pasa si el modelo se cae a mitad de un caso?</summary><p>El servidor relanza el proceso y repite el caso una vez, con una conversación nueva. Lo que ya estaba hecho sigue en la base de datos, y las normas impiden pagar dos veces o mandar dos correos. Si vuelve a fallar, el caso queda como sin resolver, con el motivo y un botón para intentarlo otra vez.</p></details>
+    <details name="p"><summary>¿Qué pasa si el modelo se cae a mitad de un caso?</summary><p>El servidor repite el caso una vez, con una conversación nueva. Lo que ya estaba hecho sigue en la base de datos, y las normas impiden pagar dos veces o mandar dos correos. Si vuelve a fallar, el caso queda como sin resolver, con el motivo y un botón para intentarlo otra vez.</p></details>
+    <details name="p"><summary>¿Puede CaseFlow ver mi cuenta de Claude o de Google?</summary><p>No. Entras en su programa oficial, en su propia ventana, y CaseFlow sólo le encarga casos. De ChatGPT guarda en tu ordenador el permiso que le das en la página de OpenAI, y se borra al pulsar «Desconectar». También puedes retirarlo en los ajustes de ChatGPT.</p></details>
     <details name="p"><summary>¿Y si no cierra el caso?</summary><p>Se le recuerda una vez. Si sigue sin cerrarlo, pasa a una persona. También hay un tope de tiempo y de operaciones por caso, para que nunca se quede dando vueltas.</p></details>
-    <details name="p"><summary>¿Qué cambiarías para llevarlo a producción?</summary><p>API de OpenAI con clave propia, PostgreSQL, varios trabajadores leyendo de la cola, permisos por persona en las firmas y una batería de casos de evaluación que se pase con cada cambio de modelo o de instrucciones. Las herramientas, las normas y los eventos se quedarían como están.</p></details>
+    <details name="p"><summary>¿Qué cambiarías para llevarlo a producción?</summary><p>Contrato de empresa con el proveedor del modelo, PostgreSQL, permisos por persona en las firmas y una batería de casos de evaluación que se pase con cada cambio de modelo o de instrucciones. Las herramientas, las normas y los eventos se quedarían como están.</p></details>
     <details name="p"><summary>¿Cómo medirías si lo hace bien?</summary><p>Porcentaje de casos resueltos sin persona, rechazos del servidor por caso, tiempo y tokens por tipo de caso, y una muestra revisada a mano de respuestas. Casi todo sale ya del registro de eventos.</p></details>
-    <details name="p"><summary>¿Cuánto gasta?</summary><p>En la jornada que he medido, unos 12.000 tokens por caso. Casi todo es el contexto que se vuelve a leer en cada paso: las instrucciones, las once herramientas y lo consultado. Por eso cada caso empieza de cero y las respuestas del servidor llevan sólo los campos necesarios. Lo siguiente que haría es agrupar las dos primeras consultas en una.</p></details>
+    <details name="p"><summary>¿Cuánto gasta?</summary><p>Depende de la cuenta. En la jornada que he medido, ChatGPT usó unos 13.000 tokens por caso, Claude unos 27.000 y Gemini unos 96.000. Los programas de Claude y de Google añaden sus propias instrucciones, y cada paso vuelve a leer todo lo anterior. Por eso cada caso empieza de cero y las respuestas del servidor llevan sólo los campos necesarios.</p></details>
   </div>
 </section>
 

@@ -1,7 +1,6 @@
 //! Cada regla de la tabla de herramientas, contra la base y sin motor.
 
 use caseflow::agente;
-use caseflow::ajustes::Ajustes;
 use caseflow::bd::Almacen;
 use caseflow::caos::{self, Peticion};
 use caseflow::herramientas::{self, Llamada, MAXIMO_LLAMADAS, Respuesta};
@@ -22,15 +21,11 @@ impl Mesa {
             serde_json::from_value(json!({ "casos": { (tipo): 1 }, "semilla": 3 }))
                 .expect("petición");
         let plan = caos::planificar(&peticion).expect("plan");
-        let ajustes = Ajustes {
-            modelo: None,
-            esfuerzo: "low".into(),
-        };
         let caso = almacen
             .escribir(|tx| {
-                let id = jornada::poner_en_marcha(tx, 1, "prueba", &ajustes)?;
+                let id = jornada::poner_en_marcha(tx, 1, &["chatgpt"])?;
                 caos::generar(tx, id, &plan)?;
-                jornada::siguiente(tx)
+                jornada::siguiente(tx, "chatgpt", &["chatgpt"])
             })
             .expect("caso")
             .expect("hay caso");
@@ -52,6 +47,7 @@ impl Mesa {
             herramienta,
             argumentos,
             numero: 1,
+            agente: "chatgpt",
         };
         herramientas::ejecutar(&self.almacen, self.caso, llamada).expect("ejecutar")
     }
@@ -336,7 +332,7 @@ fn tras_la_decisión_de_una_persona_no_hay_segunda_escalada() {
     mesa.almacen
         .escribir(|tx| {
             jornada::aprobaciones::decidir(tx, 1, true, None)?;
-            jornada::siguiente(tx)
+            jornada::siguiente(tx, "chatgpt", &["chatgpt"])
         })
         .expect("decidir y retomar");
     mesa.consultar();
@@ -389,6 +385,7 @@ fn a_partir_del_límite_de_llamadas_no_se_ejecuta_nada() {
         herramienta: "consultar_pedido",
         argumentos,
         numero: MAXIMO_LLAMADAS + 1,
+        agente: "chatgpt",
     };
     let respuesta = herramientas::ejecutar(&mesa.almacen, mesa.caso, llamada).expect("ejecutar");
     rechazada(&respuesta, "limite_llamadas");

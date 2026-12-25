@@ -1,6 +1,9 @@
 import * as THREE from 'three';
+import { EQUIPO } from '../equipo.js';
+import { ASPECTOS } from './aspectos.js';
 import { crearMobiliario, SUELO } from './mobiliario.js';
 import { crearPersonaje } from './personaje.js';
+import { puesto } from './rutas.js';
 
 const ALTURA = 0.86;
 
@@ -30,9 +33,16 @@ export function crearEscena(lienzo, tema) {
 
   const muebles = crearMobiliario(tema);
   escena.add(muebles.fijo, muebles.vivo);
-  const personaje = crearPersonaje(tema);
-  personaje.raiz.position.set(0, 0, -0.2);
-  escena.add(personaje.raiz);
+  // Nadie está en la oficina hasta que alguien conecta su cuenta.
+  const personajes = EQUIPO.map(({ id }, quien) => {
+    const p = crearPersonaje(ASPECTOS[id]), { x, z, mira } = puesto('correo', quien);
+    p.raiz.position.set(x, 0, z);
+    p.raiz.rotation.y = mira;
+    p.raiz.visible = false;
+    muebles.sitios[quien].ocupar(false);
+    escena.add(p.raiz);
+    return p;
+  });
 
   // Nieve al otro lado del cristal.
   const copos = new THREE.InstancedMesh(new THREE.SphereGeometry(0.022, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }), 60);
@@ -41,12 +51,12 @@ export function crearEscena(lienzo, tema) {
   const matriz = new THREE.Matrix4();
 
   // Vapor del café.
-  const vapor = [0, 1, 2].map((i) => {
+  const vapor = muebles.sitios.flatMap(({ taza }) => [0, 1, 2].map((i) => {
     const v = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false }));
     v.userData.fase = i / 3;
-    muebles.tazaMesa.add(v);
+    taza.add(v);
     return v;
-  });
+  }));
 
   function ponerHora() {
     const d = new Date();
@@ -78,7 +88,7 @@ export function crearEscena(lienzo, tema) {
   }
 
   function pintar(dt, t) {
-    personaje.actualizar(dt, t);
+    personajes.forEach((p, i) => { if (p.raiz.visible) p.actualizar(dt, t + i * 1.7); });
     ponerHora();
     muebles.luces.forEach((l, i) => { l.material.emissiveIntensity = tema.brilloLuces * (0.45 + 0.55 * Math.max(0, Math.sin(t * 1.6 + i * 1.9))); });
     semillas.forEach(([a, b, v, f], i) => {
@@ -97,7 +107,7 @@ export function crearEscena(lienzo, tema) {
   }
 
   return {
-    escena, camara, objetivo, personaje, muebles, render, medir, pintar,
+    escena, camara, objetivo, personajes, muebles, render, medir, pintar,
     margenes(m) { margen = { ...margen, ...m }; encuadrar(); },
     zoom(z) { acercar = z; encuadrar(); },
     /** Mueve la cámara sin cortes: a dónde mira, cuánto se acerca y desde qué lado. */

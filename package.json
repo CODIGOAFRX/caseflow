@@ -6,5 +6,8 @@
   "description": "Un agente de atención al cliente que se ve trabajar",
   "dependencies": {
     "@openai/codex": "0.180.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
   }
 }

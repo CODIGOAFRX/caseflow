@@ -1,4 +1,5 @@
 import { duracion, h, icono, numero, plural } from './dom.js';
+import { companero } from '../equipo.js';
 import { HERRAMIENTAS } from '../herramientas.js';
 import { etiqueta, marca } from './estados.js';
 
@@ -23,9 +24,9 @@ export function crearFicha({ estado, fuente, avisar, alCerrar }) {
       h('div', null, h('h1', null, c.cliente.nombre), h('p', null, `Caso ${c.numero}, ${c.pedido ? `pedido ${c.pedido}` : 'sin pedido'}. Escribe ${c.idioma ? `en ${idiomas.of(c.idioma)} ` : ''}desde ${c.cliente.ciudad}.`)),
       h('span.estado', { dataset: { estado: c.estado, resultado: c.resultado ?? '' } }, etiqueta(c)));
     mensajes.replaceChildren(h('blockquote.mensaje', { lang: c.idioma }, c.mensaje));
-    if (c.respuesta) mensajes.append(h('blockquote.mensaje.respuesta', { lang: c.idioma }, h('b', { lang: 'es' }, 'Mateo contesta'), c.respuesta));
+    if (c.respuesta) mensajes.append(h('blockquote.mensaje.respuesta', { lang: c.idioma }, h('b', { lang: 'es' }, `${companero(c.agente)?.nombre ?? 'El equipo'} contesta`), c.respuesta));
     if (c.estado === 'fallido') mensajes.append(h('div.fallo', null, h('p', null, c.resumen), h('button.boton', { type: 'button', onclick: reintentar }, 'Intentarlo otra vez')));
-    balance.textContent = c.ms ? `${duracion(c.ms)}, ${plural(c.llamadas, 'operación', 'operaciones')} y ${numero(c.tokens)} tokens.` : '';
+    balance.textContent = c.ms ? `${duracion(c.ms)}, ${plural(c.llamadas, 'operación', 'operaciones')} y ${numero(c.tokens)} tokens${c.agente ? `, con ${companero(c.agente).compania}` : ''}.` : '';
   }
 
   async function reintentar(e) {
@@ -37,7 +38,7 @@ export function crearFicha({ estado, fuente, avisar, alCerrar }) {
     const c = estado.casos.find((x) => x.id === abierto);
     if (abierto === null) return;
     if (!c) return cerrar();
-    const nueva = [c.id, c.estado, c.resultado, c.respuesta, c.ms].join('|');
+    const nueva = [c.id, c.estado, c.resultado, c.respuesta, c.ms, c.agente].join('|');
     if (nueva !== firma) { firma = nueva; pintarCaso(c); }
     // Sólo se añaden los pasos que faltan: lo que la persona haya desplegado se queda como está.
     for (const e of estado.historial(c.id)) {

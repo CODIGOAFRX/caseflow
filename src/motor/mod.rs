@@ -1,50 +1,79 @@
-//! El motor que decide: Codex app-server con la sesión de ChatGPT de este equipo.
+//! Los tres motores que deciden, uno por suscripción, con un contrato común.
 //!
-//! Aquí se arranca (y se vuelve a arrancar si muere), se consulta la cuenta y se abren hilos.
+//! Abrir la conversación de un caso es entregar al motor dos canales: por uno le llegan los turnos
+//! (el encargo y, si hace falta, el recordatorio) y por otro cuenta lo que pasa. Cuando quien
+//! escucha suelta ese canal, el motor interrumpe lo que esté haciendo y limpia.
 
-mod conexion;
-mod ejecutable;
+pub mod chatgpt;
+mod claude;
+mod codex;
+mod google;
+pub mod openai;
+pub(crate) mod programa;
 
-use std::path::PathBuf;
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use serde::Serialize;
-use serde_json::{Value, json};
-use tokio::sync::mpsc;
+use serde_json::Value;
+use tokio::sync::{mpsc, oneshot, watch};
 
-use conexion::Aviso;
-pub use conexion::{Conexion, Mensaje};
+use crate::agentes::Agente;
+use crate::config::Config;
+use crate::herramientas::Respuesta;
+
+pub const ARRANCANDO: &str = "arrancando";
+pub const SIN_PROGRAMA: &str = "sin_programa";
+pub const SIN_SESION: &str = "sin_sesion";
+pub const ENTRANDO: &str = "entrando";
+pub const LISTO: &str = "listo";
+pub const ERROR: &str = "error";
+
+/// Lo que un motor cuenta sobre la conversación de un caso.
+#[derive(Debug)]
+pub enum Mensaje {
+    /// Pide ejecutar una herramienta y espera la respuesta.
+    Herramienta {
+        llamada: String,
+        herramienta: String,
+        argumentos: Value,
+        respuesta: oneshot::Sender<Respuesta>,
+    },
+    Pensando,
+    /// Total acumulado de la conversación.
+    Tokens(i64),
+    TurnoTerminado(Result<(), FalloMotor>),
+}
 
 #[derive(Debug, Clone)]
 pub enum FalloMotor {
+    SinPrograma,
     SinSesion,
     /// Límite de uso agotado: reintentar no sirve de nada.
     SinCupo,
+    /// La cuenta no puede usarse así, por mucho que se reintente.
+    NoDisponible(String),
     Caido(String),
 }
 
 impl FalloMotor {
-    pub fn mensaje(&self) -> String {
+    pub fn mensaje(&self, agente: Agente) -> String {
+        let compania = agente.compania();
         match self {
-            Self::SinSesion => "No hay sesión de ChatGPT: conecta tu cuenta".to_owned(),
-            Self::SinCupo => "Se ha agotado el límite de uso de ChatGPT".to_owned(),
-            Self::Caido(motivo) => motivo.clone(),
+            Self::SinPrograma => {
+                format!("No encuentro el programa de {compania} en este equipo")
+            }
+            Self::SinSesion => format!("No hay sesión de {compania}: conecta tu cuenta"),
+            Self::SinCupo => format!("Se ha agotado el límite de uso de {compania}"),
+            Self::NoDisponible(motivo) | Self::Caido(motivo) => motivo.clone(),
         }
     }
 
-    /// Traduce el `error` de un turno fallido.
-    pub fn de_turno(error: Option<&Value>) -> Self {
-        match error.and_then(|e| e["codexErrorInfo"].as_str()) {
-            Some("unauthorized") => Self::SinSesion,
-            Some("usageLimitExceeded") => Self::SinCupo,
-            _ => {
-                let detalle = error
-                    .and_then(|e| e["message"].as_str())
-                    .unwrap_or("sin detalle");
-                let corto: String = detalle.chars().take(200).collect();
-                Self::Caido(format!("El motor no ha podido terminar el turno: {corto}"))
-            }
-        }
+    /// Deja fuera al agente: su caso vuelve a la cola para que lo coja otro.
+    pub fn es_baja(&self) -> bool {
+        !matches!(self, Self::Caido(_))
     }
 }
 
@@ -69,229 +98,240 @@ pub struct Limites {
     pub semana: Option<Ventana>,
 }
 
-/// Lo que la web sabe del motor. Del usuario sólo se guarda el plan, nunca el correo.
-#[derive(Debug, Clone, Serialize)]
+/// Lo que la web sabe de un motor. De la persona sólo se guarda el plan, nunca el correo.
+#[derive(Debug, Clone)]
 pub struct Informe {
     pub estado: &'static str,
     pub plan: Option<String>,
     pub limites: Option<Limites>,
     pub mensaje: Option<String>,
-    #[serde(skip)]
     pub modelos: Vec<Modelo>,
 }
 
-/// El de siempre: resuelve estos casos y cuesta la cuarta parte que el grande.
-const MODELO_PREFERIDO: &str = "gpt-6.2-sol";
-
 impl Informe {
-    /// El preferido si la cuenta lo tiene; si no, el que recomiende OpenAI.
     pub fn modelo_predeterminado(&self) -> Option<&str> {
-        let preferido = self.modelos.iter().find(|m| m.id == MODELO_PREFERIDO);
-        preferido
-            .or_else(|| self.modelos.iter().find(|m| m.predeterminado))
+        let marcado = self.modelos.iter().find(|m| m.predeterminado);
+        marcado
             .or_else(|| self.modelos.first())
             .map(|m| m.id.as_str())
     }
 }
 
-type InformeCompartido = Arc<Mutex<Informe>>;
-
-fn bloquear(informe: &InformeCompartido) -> MutexGuard<'_, Informe> {
-    informe.lock().unwrap_or_else(PoisonError::into_inner)
+/// El informe compartido de un motor. Cada cambio de estado despierta a la agenda.
+#[derive(Clone)]
+pub struct Tablon {
+    informe: Arc<Mutex<Informe>>,
+    cambios: watch::Sender<u64>,
 }
 
-pub struct Motor {
-    forzado: Option<PathBuf>,
-    raiz: PathBuf,
-    carpeta: PathBuf,
-    conexion: tokio::sync::Mutex<Option<Arc<Conexion>>>,
-    informe: InformeCompartido,
-}
-
-impl Motor {
-    /// `carpeta` es donde se ejecuta Codex: una sin archivos del proyecto.
-    pub fn nuevo(forzado: Option<PathBuf>, raiz: PathBuf, carpeta: PathBuf) -> Self {
+impl Tablon {
+    pub fn nuevo(cambios: watch::Sender<u64>) -> Self {
         let informe = Informe {
-            estado: "arrancando",
+            estado: ARRANCANDO,
             plan: None,
             limites: None,
             mensaje: None,
             modelos: Vec::new(),
         };
         Self {
-            forzado,
-            raiz,
-            carpeta,
-            conexion: tokio::sync::Mutex::new(None),
             informe: Arc::new(Mutex::new(informe)),
+            cambios,
+        }
+    }
+
+    fn bloquear(&self) -> MutexGuard<'_, Informe> {
+        self.informe.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn leer(&self) -> Informe {
+        self.bloquear().clone()
+    }
+
+    pub fn estado(&self) -> &'static str {
+        self.bloquear().estado
+    }
+
+    pub fn cambiar(&self, f: impl FnOnce(&mut Informe)) {
+        let cambiado = {
+            let mut informe = self.bloquear();
+            let antes = informe.estado;
+            f(&mut informe);
+            antes != informe.estado
+        };
+        if cambiado {
+            self.cambios.send_modify(|n| *n += 1);
+        }
+    }
+
+    pub fn poner(&self, estado: &'static str, mensaje: Option<String>) {
+        self.cambiar(|i| {
+            i.estado = estado;
+            i.mensaje = mensaje;
+        });
+    }
+}
+
+/// Mientras la persona entra en la ventana de su programa, se mira cada poco si ya lo ha hecho.
+/// `comprobar` revisa la sesión y devuelve `true` cuando la hay.
+async fn esperar_entrada<F: Future<Output = bool>>(tablon: Tablon, comprobar: impl Fn() -> F) {
+    for _ in 0..150 {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        if tablon.estado() != ENTRANDO || comprobar().await {
+            return;
+        }
+    }
+    tablon.poner(SIN_SESION, Some("No se ha completado la entrada".into()));
+}
+
+/// Lo que hace falta para abrir la conversación de un caso.
+pub struct Apertura {
+    pub instrucciones: String,
+    pub modelo: Option<String>,
+    pub esfuerzo: String,
+    /// Dirección de las herramientas para los programas que las usan por MCP.
+    pub mcp: String,
+    pub encargos: mpsc::UnboundedReceiver<String>,
+    pub mensajes: mpsc::UnboundedSender<Mensaje>,
+}
+
+/// Las fichas del MCP: cada una vale para un solo caso y muere con su conversación.
+#[derive(Default)]
+pub struct Fichas {
+    canales: Mutex<HashMap<String, mpsc::UnboundedSender<Mensaje>>>,
+    llamadas: AtomicU64,
+}
+
+impl Fichas {
+    fn canales(&self) -> MutexGuard<'_, HashMap<String, mpsc::UnboundedSender<Mensaje>>> {
+        self.canales.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn nueva(
+        self: &Arc<Self>,
+        mensajes: mpsc::UnboundedSender<Mensaje>,
+    ) -> Result<Ficha, FalloMotor> {
+        let clave = openai::secreto().map_err(FalloMotor::Caido)?;
+        self.canales().insert(clave.clone(), mensajes);
+        Ok(Ficha {
+            clave,
+            fichas: self.clone(),
+        })
+    }
+
+    /// El canal del caso al que pertenece una ficha, si sigue viva.
+    pub fn canal(&self, clave: &str) -> Option<mpsc::UnboundedSender<Mensaje>> {
+        self.canales().get(clave).cloned()
+    }
+
+    pub fn siguiente_llamada(&self) -> String {
+        format!("mcp-{}", self.llamadas.fetch_add(1, Ordering::SeqCst) + 1)
+    }
+}
+
+pub struct Ficha {
+    pub clave: String,
+    fichas: Arc<Fichas>,
+}
+
+impl Drop for Ficha {
+    fn drop(&mut self) {
+        self.fichas.canales().remove(&self.clave);
+    }
+}
+
+/// Abre una página en el navegador del sistema.
+pub fn abrir_en_navegador(direccion: &str) -> std::io::Result<()> {
+    programa::abrir_en_navegador(None, direccion)
+}
+
+pub enum Motor {
+    ChatGpt(Box<chatgpt::ChatGpt>),
+    Claude(claude::Claude),
+    Google(google::Google),
+}
+
+/// Los tres, uno por agente.
+pub struct Motores {
+    chatgpt: Motor,
+    claude: Motor,
+    google: Motor,
+}
+
+impl Motores {
+    pub fn nuevos(config: &Config, cambios: &watch::Sender<u64>) -> Self {
+        let tablon = || Tablon::nuevo(cambios.clone());
+        Self {
+            chatgpt: Motor::ChatGpt(Box::new(chatgpt::ChatGpt::nuevo(config, tablon()))),
+            claude: Motor::Claude(claude::Claude::nuevo(config, tablon())),
+            google: Motor::Google(google::Google::nuevo(config, tablon())),
+        }
+    }
+
+    pub fn de(&self, agente: Agente) -> &Motor {
+        match agente {
+            Agente::ChatGpt => &self.chatgpt,
+            Agente::Claude => &self.claude,
+            Agente::Google => &self.google,
+        }
+    }
+}
+
+impl Motor {
+    pub fn tablon(&self) -> &Tablon {
+        match self {
+            Self::ChatGpt(m) => &m.tablon,
+            Self::Claude(m) => &m.tablon,
+            Self::Google(m) => &m.tablon,
         }
     }
 
     pub fn informe(&self) -> Informe {
-        bloquear(&self.informe).clone()
+        self.tablon().leer()
     }
 
-    /// La conexión viva, arrancando el proceso si no lo está.
-    pub async fn conectar(&self) -> Result<Arc<Conexion>, FalloMotor> {
-        let mut actual = self.conexion.lock().await;
-        if let Some(conexion) = actual.as_ref().filter(|c| c.viva()) {
-            return Ok(conexion.clone());
-        }
-        bloquear(&self.informe).estado = "arrancando";
-        let (avisos, recibidos) = mpsc::unbounded_channel();
-        let orden = ejecutable::orden(self.forzado.as_deref(), &self.raiz);
-        let lanzada = Conexion::lanzar(orden, &self.carpeta, avisos).await;
-        let conexion = match lanzada {
-            Ok(conexion) => conexion,
-            Err(fallo) => {
-                let mut informe = bloquear(&self.informe);
-                informe.estado = "error";
-                informe.mensaje = Some(fallo.mensaje());
-                return Err(fallo);
-            }
-        };
-        refrescar(&conexion, &self.informe).await;
-        tokio::spawn(atender_avisos(
-            Arc::downgrade(&conexion),
-            recibidos,
-            self.informe.clone(),
-        ));
-        *actual = Some(conexion.clone());
-        Ok(conexion)
+    pub fn listo(&self) -> bool {
+        self.tablon().estado() == LISTO
     }
 
-    /// Como [`conectar`](Self::conectar), pero exige que haya una cuenta con la que trabajar.
-    pub async fn listo(&self) -> Result<Arc<Conexion>, FalloMotor> {
-        let conexion = self.conectar().await?;
-        if self.informe().estado != "listo" {
-            // Puede que se haya iniciado sesión desde fuera desde la última vez.
-            refrescar(&conexion, &self.informe).await;
-        }
-        let informe = self.informe();
-        match informe.estado {
-            "listo" => Ok(conexion),
-            "sin_sesion" => Err(FalloMotor::SinSesion),
-            _ => Err(FalloMotor::Caido(
-                informe
-                    .mensaje
-                    .unwrap_or_else(|| "El motor no está listo".into()),
-            )),
+    /// Mira si está el programa, si hay sesión, qué modelos tiene y cuánto queda.
+    pub async fn revisar(&self) {
+        match self {
+            Self::ChatGpt(m) => m.revisar().await,
+            Self::Claude(m) => m.revisar().await,
+            Self::Google(m) => m.revisar().await,
         }
     }
 
-    /// Devuelve la dirección de inicio de sesión, o `None` si ya estaba conectado.
-    pub async fn entrar(&self) -> Result<Option<String>, FalloMotor> {
-        match self.listo().await {
-            Ok(_) => return Ok(None),
-            Err(FalloMotor::SinSesion) => {}
-            Err(otro) => return Err(otro),
+    /// Lleva a la persona a identificarse. No espera a que termine.
+    pub async fn entrar(&self) -> Result<(), FalloMotor> {
+        match self {
+            Self::ChatGpt(m) => m.entrar().await,
+            Self::Claude(m) => m.entrar(),
+            Self::Google(m) => m.entrar(),
         }
-        let conexion = self.conectar().await?;
-        let parametros =
-            json!({ "type": "chatgpt", "useHostedLoginSuccessPage": true, "appBrand": "chatgpt" });
-        let respuesta = conexion.pedir("account/login/start", parametros).await?;
-        let url = respuesta["authUrl"].as_str().ok_or_else(|| {
-            FalloMotor::Caido("El motor no ha dado una dirección para entrar".into())
-        })?;
-        Ok(Some(url.to_owned()))
+    }
+
+    /// Sólo ChatGPT tiene algo propio que borrar; las otras sesiones son de sus programas.
+    pub async fn salir(&self) {
+        if let Self::ChatGpt(m) = self {
+            m.salir().await;
+        }
+    }
+
+    pub async fn abrir(&self, apertura: Apertura) -> Result<(), FalloMotor> {
+        match self {
+            Self::ChatGpt(m) => m.abrir(apertura).await,
+            Self::Claude(m) => m.abrir(apertura),
+            Self::Google(m) => m.abrir(apertura),
+        }
     }
 
     pub async fn refrescar_limites(&self) {
-        let actual = self.conexion.lock().await.clone();
-        if let Some(conexion) = actual.filter(|c| c.viva()) {
-            leer_limites(&conexion, &self.informe).await;
+        match self {
+            Self::ChatGpt(m) => m.refrescar_limites().await,
+            // Claude los cuenta durante el turno.
+            Self::Claude(_) => {}
+            Self::Google(m) => m.refrescar_limites(),
         }
     }
-}
-
-async fn atender_avisos(
-    conexion: std::sync::Weak<Conexion>,
-    mut avisos: mpsc::UnboundedReceiver<Aviso>,
-    informe: InformeCompartido,
-) {
-    while let Some(aviso) = avisos.recv().await {
-        if matches!(aviso, Aviso::Cerrado) {
-            let mut informe = bloquear(&informe);
-            informe.estado = "error";
-            informe.mensaje = Some("El motor se ha cerrado; se volverá a arrancar".into());
-            break;
-        }
-        let Some(conexion) = conexion.upgrade() else {
-            break;
-        };
-        match aviso {
-            Aviso::CuentaCambiada => refrescar(&conexion, &informe).await,
-            _ => leer_limites(&conexion, &informe).await,
-        }
-    }
-}
-
-/// Cuenta, modelos y límites. El estado se publica al final, cuando lo demás ya está.
-async fn refrescar(conexion: &Conexion, informe: &InformeCompartido) {
-    let cuenta = conexion
-        .pedir("account/read", json!({ "refreshToken": false }))
-        .await;
-    if let Some(modelos) = leer_modelos(conexion).await {
-        bloquear(informe).modelos = modelos;
-    }
-    leer_limites(conexion, informe).await;
-
-    let mut informe = bloquear(informe);
-    match &cuenta {
-        Ok(r) if !r["account"].is_null() => {
-            informe.estado = "listo";
-            informe.plan = r["account"]["planType"].as_str().map(str::to_owned);
-            informe.mensaje = None;
-        }
-        Ok(_) => {
-            informe.estado = "sin_sesion";
-            informe.plan = None;
-            informe.mensaje = Some(FalloMotor::SinSesion.mensaje());
-        }
-        Err(fallo) => {
-            informe.estado = "error";
-            informe.mensaje = Some(fallo.mensaje());
-        }
-    }
-}
-
-async fn leer_modelos(conexion: &Conexion) -> Option<Vec<Modelo>> {
-    let respuesta = conexion.pedir("model/list", json!({})).await.ok()?;
-    let modelos = respuesta["data"].as_array().into_iter().flatten();
-    let visibles = modelos.filter(|m| m["hidden"] != true).filter_map(|m| {
-        let id = m["id"].as_str()?.to_owned();
-        let nombre = m["displayName"].as_str().unwrap_or(&id).to_owned();
-        let predeterminado = m["isDefault"] == true;
-        Some(Modelo {
-            id,
-            nombre,
-            predeterminado,
-        })
-    });
-    Some(visibles.collect())
-}
-
-async fn leer_limites(conexion: &Conexion, informe: &InformeCompartido) {
-    // No todas las cuentas tienen límites que consultar: si falla, simplemente no se enseñan.
-    let Ok(respuesta) = conexion.pedir("account/rateLimits/read", json!({})).await else {
-        return;
-    };
-    let mut limites = Limites::default();
-    for clave in ["primary", "secondary"] {
-        let ventana = &respuesta["rateLimits"][clave];
-        let Some(usado) = ventana["usedPercent"].as_i64() else {
-            continue;
-        };
-        let dato = Some(Ventana {
-            usado,
-            reinicia: ventana["resetsAt"].as_i64(),
-        });
-        // Una ventana de más de un día es la semanal.
-        match ventana["windowDurationMins"].as_i64() {
-            Some(minutos) if minutos > 24 * 60 => limites.semana = dato,
-            _ => limites.cinco_horas = dato,
-        }
-    }
-    let hay = limites.cinco_horas.is_some() || limites.semana.is_some();
-    bloquear(informe).limites = hay.then_some(limites);
 }

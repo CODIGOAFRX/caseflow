@@ -2,7 +2,8 @@
 
 mod comun;
 
-use comun::{Banco, Carpeta, config};
+use caseflow::agentes::Agente;
+use comun::{Banco, Carpeta, agente, config};
 use serde_json::{Value, json};
 
 fn casos(estado: &Value) -> &Vec<Value> {
@@ -284,20 +285,20 @@ async fn lo_prohibido_se_rechaza_y_no_deja_rastro_en_la_tienda() {
 async fn sin_sesión_no_se_empieza_y_se_puede_conectar() {
     let banco = Banco::en_marcha("sin_sesion");
     banco
-        .esperar("sin sesión", |e| e["motor"]["estado"] == "sin_sesion")
+        .esperar("sin sesión", |e| {
+            agente(e, "chatgpt")["estado"] == "sin_sesion"
+        })
         .await;
     let (estado, error) = banco.pedir("POST", "/api/caos", Some(json!({}))).await;
     assert_eq!(
         (estado.as_u16(), error["error"]["codigo"].as_str()),
-        (409, Some("sin_sesion"))
+        (409, Some("sin_agentes"))
     );
+    assert_eq!(error["error"]["mensaje"], "Conecta al menos una cuenta");
 
-    let (_, respuesta) = banco.pedir("POST", "/api/motor/conectar", None).await;
-    assert_eq!(respuesta["url"], "https://auth.example/entrar");
-    let conectado = banco
-        .esperar("conectado", |e| e["motor"]["estado"] == "listo")
-        .await;
-    assert!(casos(&conectado).is_empty());
+    banco.conectar("chatgpt").await;
+    assert_eq!(banco.abierto().await, "https://auth.example/entrar");
+    assert!(casos(&banco.leer("/api/estado").await).is_empty());
 }
 
 #[tokio::test]
@@ -393,10 +394,9 @@ async fn al_reiniciar_el_servidor_lo_que_estaba_a_medias_vuelve_a_la_cola() {
         let plan = caseflow::caos::planificar(&Default::default()).expect("plan");
         app.almacen
             .escribir(|tx| {
-                let elegidos = caseflow::ajustes::leer(tx)?;
-                let id = caseflow::jornada::poner_en_marcha(tx, plan.total(), "prueba", &elegidos)?;
+                let id = caseflow::jornada::poner_en_marcha(tx, plan.total(), &["chatgpt"])?;
                 caseflow::caos::generar(tx, id, &plan)?;
-                caseflow::jornada::siguiente(tx)
+                caseflow::jornada::siguiente(tx, "chatgpt", &["chatgpt"])
             })
             .expect("un caso en curso");
     }
@@ -439,6 +439,7 @@ async fn una_base_de_la_versión_anterior_se_actualiza_al_abrirla() {
             .execute_batch(
                 "INSERT INTO devoluciones (pedido, linea, sku, tipo, motivo, estado, creada)
                  VALUES ('CB-1001', 1, 'CB-VES-05-M', 'devolucion', 'no le queda', 'registrada', '2026-12-24');
+                 UPDATE ajustes SET modelo = 'gpt-6.2-sol', esfuerzo = 'high';
                  PRAGMA user_version = 1;",
             )
             .expect("datos antiguos");
@@ -456,5 +457,17 @@ async fn una_base_de_la_versión_anterior_se_actualiza_al_abrirla() {
     assert_eq!(
         (motivo.as_str(), detalle.as_str(), productos),
         ("gusto", "no le queda", 54)
+    );
+    let mateo = app
+        .almacen
+        .leer(|c| caseflow::agentes::leer(c, Agente::ChatGpt))
+        .expect("agentes");
+    assert_eq!(
+        (
+            mateo.modelo.as_deref(),
+            mateo.esfuerzo.as_str(),
+            mateo.activo
+        ),
+        (Some("gpt-6.2-sol"), "high", false)
     );
 }

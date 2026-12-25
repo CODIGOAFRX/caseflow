@@ -1,6 +1,6 @@
 # CaseFlow: contrato técnico
 
-Una oficina en la que se ve trabajar a Mateo, un agente de atención al cliente. Tienda ficticia: **Casa Bruma** (ropa). Todo en español de España: código (nombres de dominio), comentarios, textos y errores.
+Una oficina en la que se ve trabajar a tres agentes de atención al cliente, cada uno con la suscripción de quien usa CaseFlow. Tienda ficticia: **Casa Bruma** (ropa). Todo en español de España: código (nombres de dominio), comentarios, textos y errores.
 
 Principio que manda sobre todo lo demás: **la pantalla sólo enseña hechos.** Cada movimiento nace de un evento guardado en la base de datos después de que la operación haya ocurrido.
 
@@ -8,42 +8,56 @@ Principio que manda sobre todo lo demás: **la pantalla sólo enseña hechos.** 
 
 | Pieza | Tecnología | Papel |
 |---|---|---|
-| Servidor | Rust, axum, tokio | API, reglas de negocio, orquestación de la jornada, SSE |
-| Base de datos | SQLite (rusqlite `bundled`, WAL con `synchronous=NORMAL`, claves foráneas activas) en `datos/caseflow.db`; migraciones numeradas que se aplican solas al abrir | Tienda, casos, operaciones y registro de eventos |
-| Motor | `codex app-server` 0.180.0 (fijado en package.json) por JSON-RPC en stdio, con la sesión de ChatGPT de quien lo ejecuta | El modelo que decide |
+| Servidor | Rust, axum, tokio (biblioteca `caseflow` y el binario de `cargo run`) | API, reglas de negocio, cola en paralelo, SSE y MCP |
+| Base de datos | SQLite (rusqlite `bundled`, WAL con `synchronous=NORMAL`, claves foráneas activas) en `caseflow.db`; migraciones numeradas que se aplican solas al abrir | Tienda, agentes, casos, operaciones y registro de eventos |
+| Motores | `src/motor/`, un archivo por cuenta | Los modelos que deciden |
 | Web | Vite, JavaScript sin framework y Three.js, en `web/` | Oficina, panel y página «Cómo funciona» |
+| Programa | `escritorio/`: Tauri 2 sobre la misma biblioteca | Ventana propia e instalador `Instalar-CaseFlow.exe` |
 
-El servidor escucha en `127.0.0.1:4310` (variable `CASEFLOW_PUERTO`) y sirve `web/dist`. OpenAI permite usar la sesión de ChatGPT en una app local, no en un servicio alojado: por eso la web publicada es la misma, pero hablando con el `127.0.0.1:4310` de quien la abre.
+El servidor escucha sólo en `127.0.0.1:4310` y sirve `web/dist`. OpenAI permite usar el plan de ChatGPT en una app local, no en un servicio alojado: por eso la web publicada es la misma, pero hablando con el `127.0.0.1:4310` de quien la abre.
 
-## Motor (comprobado contra 0.180.0)
+Variables para desarrollar: `CASEFLOW_PUERTO`, `CASEFLOW_DATOS` (base, credenciales y carpeta de Codex; por defecto `datos/`), `CASEFLOW_CODEX`, `CASEFLOW_CLAUDE`, `CASEFLOW_AGY` (programa que se usa en lugar del instalado; un `.mjs` se lanza con `node`), `CASEFLOW_OPENAI` (servidor que hace de OpenAI; con él no se usa el Codex del proyecto) y `CASEFLOW_NAVEGADOR` (programa que recibe las direcciones en lugar del navegador). El programa instalado no lee ninguna: guarda todo en la carpeta local de la aplicación del usuario, con un `caseflow.log`.
 
-- Ejecutable: `CASEFLOW_CODEX` si existe; si no, el binario nativo dentro de `node_modules/@openai/codex-<plataforma>/vendor/*/bin/`; si no, `codex` del PATH. Un `CASEFLOW_CODEX` acabado en `.mjs` se lanza con `node` (así se usa el doble de pruebas).
-- `codex app-server`, una línea JSON por mensaje, sin campo `jsonrpc`.
-- `initialize` `{clientInfo:{name:"caseflow",title:"CaseFlow",version},capabilities:{experimentalApi:true}}` y luego la notificación `initialized`.
-- Cuenta: `account/read {refreshToken:false}` → `{account:{type:"chatgpt",planType}|null}`. No guardar ni enviar a la web el correo. Límites: `account/rateLimits/read {}` → `rateLimits.primary|secondary {usedPercent,windowDurationMins,resetsAt}`.
-- Entrar: `account/login/start {type:"chatgpt",useHostedLoginSuccessPage:true,appBrand:"chatgpt"}` → `{authUrl,loginId}`; termina con la notificación `account/login/completed`. Nunca llamar a `account/logout`: cerraría la sesión de Codex de todo el equipo.
-- Modelos: `model/list {}` → `data[] {id,displayName,isDefault,hidden}`.
-- Hilo por caso: `thread/start {model, ephemeral:true, isolatedDynamicTools:true, environments:[], baseInstructions, developerInstructions, dynamicTools:[{type:"function",name,description,inputSchema}]}`. `isolatedDynamicTools` quita terminal, archivos, web y MCP: el agente sólo tiene las herramientas de la tienda. Sin `environments:[]` o sin las dos instrucciones, lo rechaza.
-- Turno: `turn/start {threadId, effort, input:[{type:"text",text}]}`.
-- Petición del servidor al cliente: `item/tool/call` (con `id`) `{threadId,turnId,callId,tool,arguments}` → responder `{id,result:{success,contentItems:[{type:"inputText",text:"<json>"}]}}`.
-- Notificaciones útiles: `turn/started`, `item/started` (tipo `reasoning`), `thread/tokenUsage/updated {tokenUsage:{total:{totalTokens,inputTokens,cachedInputTokens,outputTokens}}}`, `turn/completed {turn:{status:"completed|failed|interrupted",error}}`, `error`. Cancelar: `turn/interrupt {threadId,turnId}`.
-- A cualquier otra petición del app-server se responde con un error JSON-RPC, para que nunca se quede esperando.
-- Si el proceso muere, se relanza y el caso en curso se reintenta una vez.
+## Agentes y motores
+
+| `id` | Persona | Cuenta | Vía | Modelo por defecto |
+|---|---|---|---|---|
+| `chatgpt` | Mateo | ChatGPT | «Sign in with ChatGPT» para aplicaciones de código abierto y `POST /v1/responses` | `gpt-6.2-sol` |
+| `claude` | Vera | Claude | El programa Claude Code de la persona, en modo `-p` | `haiku` |
+| `google` | Nico | Google | El programa Antigravity CLI (`agy`) de la persona, por ACP | `gemini-4-hydrogen` |
+
+- CaseFlow no lee, copia ni guarda credenciales de Claude ni de Google, ni ofrece «entrar con Claude»: abre el programa oficial y la persona entra allí.
+- De ChatGPT sólo se guardan las credenciales que OpenAI emite para CaseFlow (`chatgpt.json`). Nunca se toca `~/.codex` y nunca se llama a `account/logout`.
+- Ningún registro ni respuesta de la API lleva fichas de acceso ni el correo de la persona.
+- Los agentes sólo tienen las once herramientas de la tienda. Nada de terminal, archivos ni internet.
+
+**Contrato común** (`src/motor/mod.rs`): abrir la conversación de un caso es dar al motor un canal por el que le llegan los turnos (el encargo y, si hace falta, el recordatorio) y otro por el que cuenta `Herramienta` (con dónde contestar), `Pensando`, `Tokens` (acumulados) y `TurnoTerminado`. Soltar el canal de mensajes interrumpe y limpia. `jornada/turno.rs` no sabe con quién habla. Las instrucciones llevan el nombre de la persona.
+
+**ChatGPT** (`openai.rs` la identidad, `chatgpt.rs` la conversación). Registro dinámico con `dynamic_agent_client` y `agent_name_hint=CaseFlow`, `ext_agent_host_id` propio y persistente, PKCE S256, `state`, `nonce`, `resource`, vuelta a `http://127.0.0.1:4310/auth/callback`, firma del `id_token` contra el JWKS publicado (RS256), emisor, destinatario, caducidad y `nonce`; permiso `chatgpt.tokens.use.direct` concedido; renovación con rotación escrita de forma atómica; revocación al desconectar (se conservan el equipo y el registro). Responses con `store:false`, `stream:true`, el historial entero en `input` (con el razonamiento cifrado) y las herramientas en el espacio de nombres `tienda`. Mientras nadie haya entrado así, si hay un Codex (`CASEFLOW_CODEX` o el de `node_modules`) se usa `codex app-server` como red de seguridad (`codex.rs`).
+
+**Herramientas por MCP** (Claude y Google). `POST /mcp/{ficha}` (Streamable HTTP, respuestas JSON). La ficha es aleatoria, vale para un solo caso y muere con él. Métodos: `initialize`, `ping`, `notifications/*` (202), `tools/list`, `tools/call`; a lo demás, error `-32601`. `GET` → 405. No exige `X-CaseFlow`, pero sí `Host` propio y ausencia de `Origin`.
+
+**Claude** (`claude.rs`). Un proceso por caso en una carpeta temporal vacía: `claude -p --input-format stream-json --output-format stream-json --verbose --tools "" --strict-mcp-config --mcp-config <url> --allowedTools "mcp__tienda__*" --setting-sources "" --system-prompt <instrucciones> --model <modelo> --effort <esfuerzo> --no-session-persistence`, sin ninguna variable `CLAUDE*` ni `ANTHROPIC*`. Si aparece una herramienta que no es de la tienda, se corta. Sesión con `claude auth status` (sólo `loggedIn` y `subscriptionType`); para entrar, `claude auth login` en su ventana. Límites en `rate_limit_event`.
+
+**Google** (`google.rs`). Un `agy acp` por caso: `initialize`, `session/new` con el MCP y `_meta.antigravity.systemPrompt.append` (con los argumentos de las herramientas, para que no lea los esquemas del disco), `session/set_config_option` (`model` y `thought_level`), `session/prompt`. `session/request_permission` sólo se concede a `call_mcp_tool` del servidor `tienda`; una herramienta ajena que acaba sin haber pedido permiso corta el turno. Sin `GEMINI_API_KEY` ni `GOOGLE_API_KEY`. Sesión con `agy login --status` (sólo el código de salida), modelos con `agy models`, límites con `agy usage`; para entrar, `agy login` en su ventana.
 
 ## Jornada
 
-- Un único agente atiende los casos en orden de prioridad y luego de llegada. Se pueden añadir casos con la jornada en marcha.
-- Cada caso usa un hilo nuevo: no hay datos de un cliente en el contexto de otro.
+- Cada agente activo y listo coge el caso pendiente más urgente (prioridad y luego llegada), uno cada vez y todos a la vez. Se pueden añadir casos y conectar agentes con la jornada en marcha.
+- Cada caso usa una conversación nueva: no hay datos de un cliente en el contexto de otro.
+- Tras una firma o un reintento, el caso espera a quien lo llevaba mientras esté activo y listo; si no, lo coge cualquiera.
 - Estados de caso: `pendiente → en_curso → resuelto | esperando_aprobacion | fallido`. `esperando_aprobacion → pendiente` (con la decisión humana) `→ en_curso → resuelto`.
-- El turno termina bien si el agente ha llamado a `cerrar_caso` o a `escalar_a_persona`. Si no, se le recuerda una vez en el mismo hilo; si sigue sin cerrar, el servidor lo pasa a una persona. Si ese caso ya tuvo una decisión humana no se vuelve a escalar: queda `fallido`.
+- El turno termina bien si el agente ha llamado a `cerrar_caso` o a `escalar_a_persona`. Si no, se le recuerda una vez en la misma conversación; si sigue sin cerrar, el servidor lo pasa a una persona. Si ese caso ya tuvo una decisión humana no se vuelve a escalar: queda `fallido`.
 - El cierre se hace efectivo al acabar el turno: entonces salen `caso.resuelto` y los tokens completos.
 - Un caso `fallido` se puede reintentar: vuelve a `pendiente` y la jornada se pone en marcha.
 - Límite de 120 s y 16 llamadas por caso. Un fallo del motor se reintenta una vez; después, `fallido` con motivo legible.
+- Si una cuenta se queda sin sesión, sin cupo o sin programa a mitad, o se desconecta: su caso vuelve a la cola, sale `agente.baja`, el agente queda en `error` o `sin_sesion` con su `mensaje` y siguen los demás. Si queda cola y nadie que pueda con ella, la jornada se para.
+- La jornada termina cuando no queda ningún caso pendiente ni en curso.
 - Al arrancar, los casos `en_curso` vuelven a `pendiente`, pero la jornada no se reanuda sola: queda `parada`.
 
 ## Herramientas y reglas
 
-Cada herramienta trabaja en una zona de la oficina. **Las reglas se comprueban en el servidor, dentro de una transacción**; el prompt sólo ayuda. Un rechazo devuelve `success:false` y `{"error":{"codigo","mensaje"}}` para que el agente rectifique.
+Cada herramienta trabaja en una zona de la oficina. **Las reglas se comprueban en el servidor, dentro de una transacción**; el prompt sólo ayuda. Un rechazo llega al agente como fallo de la herramienta con `{"error":{"codigo","mensaje"}}` para que rectifique. Las herramientas de un caso sólo las puede usar quien lo lleva.
 
 | Herramienta | Argumentos | Zona | Reglas |
 |---|---|---|---|
@@ -71,11 +85,11 @@ Un caso escrito a mano (tipo `manual`, `idioma: null` hasta que se responde) cre
 
 ## Eventos
 
-Tabla `eventos` (sólo se añade): `id` autonumérico, `jornada`, `caso` (nullable), `tipo`, `momento` (ISO 8601 con milisegundos), `datos` (JSON). El evento y el cambio que cuenta van en la misma transacción. Forma en SSE y en la grabación: `{id,jornada,caso,tipo,momento,datos}`.
+Tabla `eventos` (sólo se añade): `id` autonumérico, `jornada`, `caso` (nullable), `tipo`, `momento` (ISO 8601 con milisegundos), `datos` (JSON) y `agente` (quién protagoniza el evento, o `null` si no es de nadie). El evento y el cambio que cuenta van en la misma transacción. Forma en SSE y en la grabación: `{id,jornada,caso,tipo,momento,datos,agente}`.
 
 | Tipo | Datos |
 |---|---|
-| `jornada.iniciada` | `total, modelo, esfuerzo`. Sale cada vez que una jornada se pone en marcha: nueva, al seguir o al reabrirse |
+| `jornada.iniciada` | `total, agentes`. Sale cada vez que una jornada se pone en marcha: nueva, al seguir o al reabrirse |
 | `caso.entrado` | `{caso}` (ver abajo) |
 | `caso.empezado` | `intento` |
 | `agente.pensando` | `{}` |
@@ -87,14 +101,19 @@ Tabla `eventos` (sólo se añade): `id` autonumérico, `jornada`, `caso` (nullab
 | `caso.resuelto` | `resultado, resumen, ms, llamadas, tokens` |
 | `caso.fallido` | `motivo` |
 | `caso.reintentado` | `{}`. El caso fallido vuelve a `pendiente` |
+| `agente.baja` | `motivo`. Lleva `agente` y, si tenía uno entre manos, `caso`, que vuelve a `pendiente` |
 | `jornada.parada` | `motivo` |
 | `jornada.terminada` | `resueltos, denegados, en_aprobacion, fallidos, ms, tokens` |
 
-`caso`: `{id, numero, tipo, prioridad, canal:"correo"|"chat"|"web", idioma, asunto, mensaje, cliente:{nombre,ciudad,pais}, pedido, estado, resultado, resumen, respuesta, entrado, empezado, terminado, ms, llamadas, tokens}`. `prioridad` va de 1 (urgente) a 3. `ms`, `llamadas` y `tokens` son `null` mientras el caso no esté `resuelto`.
+`caso.entrado`, `caso.decidido`, `caso.reintentado` y los de jornada no son de ningún agente.
 
-`jornada`: `{id, estado:"en_marcha"|"parada"|"terminada", modelo, esfuerzo, inicio, fin, motivo, total, pendientes, resueltos, denegados, en_aprobacion, fallidos, tokens}`. `motivo` sólo viene con la jornada `parada`.
+`caso`: `{id, numero, tipo, prioridad, canal:"correo"|"chat"|"web", idioma, asunto, mensaje, cliente:{nombre,ciudad,pais}, pedido, estado, resultado, resumen, respuesta, entrado, empezado, terminado, ms, llamadas, tokens, agente}`. `prioridad` va de 1 (urgente) a 3. `ms`, `llamadas` y `tokens` son `null` mientras el caso no esté `resuelto`. `agente` es quien lo lleva o lo llevó.
 
-`aprobaciones[]`: `{id, caso, motivo, propuesta, creada}` (sólo las pendientes). `motor.limites.*`: `{usado, reinicia}` (porcentaje y segundos Unix).
+`jornada`: `{id, estado:"en_marcha"|"parada"|"terminada", agentes:["chatgpt",…], inicio, fin, motivo, total, pendientes, resueltos, denegados, en_aprobacion, fallidos, tokens}`. `motivo` sólo viene con la jornada `parada`.
+
+`aprobaciones[]`: `{id, caso, motivo, propuesta, creada}` (sólo las pendientes).
+
+`agentes[]`: siempre los tres, `{id, nombre, compania, activo, estado:"arrancando"|"sin_programa"|"sin_sesion"|"entrando"|"listo"|"error", plan, modelo, esfuerzo, limites:{cinco_horas,semana}|null, mensaje}`. `limites.*`: `{usado, reinicia}` (porcentaje y segundos Unix). `activo` significa que la persona lo ha puesto a trabajar. Los cambios de estado de un agente no generan eventos: se ven en `GET /api/estado`. Con la sesión propia de ChatGPT no hay límites que consultar; los de Claude llegan con su primer caso.
 
 ## API
 
@@ -102,24 +121,34 @@ Todo JSON. Errores: `{"error":{"codigo","mensaje"}}` con el estado HTTP que toca
 
 | Ruta | Qué hace |
 |---|---|
-| `GET /api/estado` | `{motor, ajustes, jornada, casos, aprobaciones, ultimoEvento}` |
+| `GET /api/estado` | `{agentes, jornada, casos, aprobaciones, ultimoEvento}` |
 | `GET /api/eventos` | SSE. Reanuda con `Last-Event-ID` o `?desde=<id>`; sin hueco ni repetición entre lo guardado y lo nuevo. Latido cada 15 s |
-| `POST /api/motor/conectar` | `{url}` para entrar con ChatGPT, o `{conectado:true}` |
-| `GET /api/motor/modelos` | Modelos disponibles |
-| `PUT /api/ajustes` | `{modelo, esfuerzo:"low"|"medium"|"high"}` |
+| `POST /api/agentes/{id}/conectar` | Pone `activo`. Sin sesión, además: ChatGPT abre el navegador en la página de OpenAI y Claude y Google abren su programa oficial en una ventana (`entrando`). Devuelve el agente. Sin programa, `409 sin_programa` con `error.descarga`, la página oficial |
+| `POST /api/agentes/{id}/desconectar` | `activo=false`. En ChatGPT revoca y borra las credenciales de CaseFlow; no cierra la sesión de Claude Code ni de Antigravity. Con un caso entre manos, el caso vuelve a la cola |
+| `GET /api/agentes/{id}/modelos` | `{modelos:[{id,nombre,predeterminado}]}` |
+| `PUT /api/agentes/{id}` | `{modelo, esfuerzo:"low"\|"medium"\|"high"}`. Devuelve el agente |
 | `GET /api/caos` | Tipos con nombre y descripción, e idiomas |
 | `POST /api/caos` | `{casos:{talla:2,...}, idiomas:["es",...], semilla?}` → crea los casos y arranca |
 | `POST /api/casos` | `{mensaje, tipo?}`: caso escrito a mano, sobre un pedido entregado nuevo |
-| `POST /api/jornada/parar` · `/seguir` | Para al acabar la herramienta en curso y devuelve el caso a la cola |
+| `POST /api/jornada/parar` · `/seguir` | Para y devuelve a la cola los casos en curso |
 | `POST /api/aprobaciones/{id}` | `{decision, nota?}` |
 | `GET /api/casos/{id}` | Caso, sus eventos y sus filas afectadas |
 | `POST /api/casos/{id}/reintentar` | Sólo un caso `fallido` de la última jornada. `409 no_fallido` o `409 jornada_anterior` |
 | `GET /api/tablas/{nombre}` | Lectura de `clientes, productos, pedidos, lineas, pagos, envios, devoluciones, reembolsos, politicas, operaciones` (lista cerrada, 200 filas) |
-| `GET /api/jornadas/{id}/grabacion` | `{version:1, creada, modelo, eventos:[...]}` |
-| `POST /api/reiniciar` | Vuelve a la tienda inicial y borra los eventos (los identificadores no retroceden). Sólo con la jornada parada |
+| `GET /api/jornadas/{id}/grabacion` | `{version:2, creada, agentes, eventos:[...]}` |
+| `POST /api/reiniciar` | Vuelve a la tienda inicial y borra los eventos (los identificadores no retroceden). Los agentes conectados se conservan. Sólo con la jornada parada |
+| `GET /auth/callback` | La vuelta de OpenAI: una página mínima, sin código en línea |
 
-`motor`: `{estado:"arrancando"|"sin_sesion"|"listo"|"error", plan, modelo, limites:{cinco_horas,semana}|null, mensaje}`.
+`POST /api/caos`, `/api/casos`, `/seguir` y `/reintentar` sin ningún agente activo y listo: `409 sin_agentes`, «Conecta al menos una cuenta».
 
-Web publicada: `https://www.pedrogomez.dev` y `https://pedrogomez.dev` son los únicos orígenes de fuera con CORS. La página no toca el equipo hasta que se pulsa «Conectar mi ChatGPT»; el navegador pide entonces su propio permiso.
+## Programa
 
-Seguridad local: sólo escucha en 127.0.0.1; se rechaza un `Host` que no sea localhost/127.0.0.1 con el puerto propio; toda escritura exige `Origin` propio, de la web publicada o ausente y la cabecera `X-CaseFlow: 1`. Cuerpo máximo de 32 KB. CSP estricta sin código en línea.
+`escritorio/` arranca el servidor de la biblioteca y abre su ventana en `http://127.0.0.1:4310`. Instancia única, sin consola (tampoco los procesos hijos, salvo el programa oficial que se abre para entrar), los enlaces de fuera en el navegador del sistema y, al cerrar la ventana, se cierra el servidor con sus hijos. Si el puerto está ocupado lo dice en una ventana. `bash scripts/instalador.sh` compila la web y el programa y deja `dist/Instalar-CaseFlow.exe` (NSIS por usuario, en español, WebView2 por descarga).
+
+## Pruebas
+
+Dobles que hablan el mismo protocolo, sin modelo ni gasto: `pruebas/codex-falso.mjs`, `claude-falso.mjs`, `agy-falso.mjs` (los dos usan de verdad el MCP del servidor) y `openai-falso.mjs` (identidad y Responses), con `navegador-falso.mjs` para completar la entrada. Todos deciden con `pruebas/cerebro.mjs`. Las pruebas de Rust no tocan los programas, las sesiones ni el navegador de verdad.
+
+Web publicada: `https://www.pedrogomez.dev` y `https://pedrogomez.dev` son los únicos orígenes de fuera con CORS. La página no toca el equipo hasta que la persona lo pide; el navegador pide entonces su propio permiso.
+
+Seguridad local: sólo escucha en 127.0.0.1; se rechaza un `Host` que no sea localhost/127.0.0.1 con el puerto propio; toda escritura exige `Origin` propio, de la web publicada o ausente y la cabecera `X-CaseFlow: 1` (salvo `/mcp/{ficha}`, que exige la ficha y ningún `Origin`). Cuerpo máximo de 32 KB. CSP estricta sin código en línea.

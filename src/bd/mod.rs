@@ -15,14 +15,15 @@ use tokio::sync::watch;
 use crate::error::Resultado;
 
 /// En orden. `user_version` guarda cuántas se han aplicado; las nuevas se añaden al final.
-const MIGRACIONES: [&str; 2] = [
+const MIGRACIONES: [&str; 3] = [
     include_str!("../../migraciones/001_inicial.sql"),
     include_str!("../../migraciones/002_motivos.sql"),
+    include_str!("../../migraciones/003_agentes.sql"),
 ];
 const DATOS_INICIALES: &str = include_str!("../../migraciones/datos_iniciales.sql");
 
 /// En orden de borrado: primero quien referencia, después lo referenciado.
-/// Los ajustes (modelo y esfuerzo) no están: sobreviven a un reinicio.
+/// Los agentes (quién está conectado y con qué modelo) no están: sobreviven a un reinicio.
 const TABLAS_CON_DATOS: [&str; 14] = [
     "eventos",
     "operaciones",
@@ -98,6 +99,11 @@ impl Almacen {
             self.cambios.send_modify(|n| *n += 1);
         }
         Ok(valor)
+    }
+
+    /// Para despertar a quien espera cuando cambia algo que no está en la base: el estado de un motor.
+    pub fn avisador(&self) -> watch::Sender<u64> {
+        self.cambios.clone()
     }
 
     /// Se despierta después de cada escritura confirmada.

@@ -1,6 +1,5 @@
 //! El generador: repetible, variado y sin huecos por rellenar en ningún idioma.
 
-use caseflow::ajustes::Ajustes;
 use caseflow::bd::Almacen;
 use caseflow::caos::{self, IDIOMAS, Peticion, TIPOS};
 use caseflow::casos::{self, Caso};
@@ -10,13 +9,9 @@ fn generar(peticion: Value) -> Vec<Caso> {
     let almacen = Almacen::en_memoria().expect("base");
     let peticion: Peticion = serde_json::from_value(peticion).expect("petición");
     let plan = caos::planificar(&peticion).expect("plan");
-    let ajustes = Ajustes {
-        modelo: None,
-        esfuerzo: "low".into(),
-    };
     almacen
         .escribir(|tx| {
-            let id = caseflow::jornada::poner_en_marcha(tx, plan.total(), "prueba", &ajustes)?;
+            let id = caseflow::jornada::poner_en_marcha(tx, plan.total(), &["chatgpt"])?;
             caos::generar(tx, id, &plan)?;
             casos::de_jornada(tx, id)
         })
@@ -98,13 +93,9 @@ fn las_tandas_tienen_límites_y_los_nombres_se_comprueban() {
 /// Referencia de la prenda del pedido que se crea para un mensaje escrito a mano.
 fn prenda_de(mensaje: &str) -> String {
     let almacen = Almacen::en_memoria().expect("base");
-    let ajustes = Ajustes {
-        modelo: None,
-        esfuerzo: "low".into(),
-    };
     almacen
         .escribir(|tx| {
-            let id = caseflow::jornada::poner_en_marcha(tx, 1, "prueba", &ajustes)?;
+            let id = caseflow::jornada::poner_en_marcha(tx, 1, &["chatgpt"])?;
             let caso = caos::escrito_a_mano(tx, id, mensaje, None)?;
             let sql = "SELECT p.referencia FROM casos c JOIN lineas l ON l.pedido = c.pedido
                        JOIN productos p ON p.sku = l.sku WHERE c.id = ?1";

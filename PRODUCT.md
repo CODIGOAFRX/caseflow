@@ -2,7 +2,7 @@
 
 ## Qué es
 
-Una oficina en la que se ve trabajar a un agente de IA de atención al cliente. Mateo, un monigote con gafas y bufanda, atiende los casos de una tienda de ropa ficticia (Casa Bruma): lee el mensaje, busca el pedido, consulta la política, actúa sobre la base de datos, escribe al cliente y toca la campana. Cada movimiento sale de una operación real del agente.
+Un programa de Windows con una oficina en la que se ve trabajar a agentes de IA de atención al cliente. Cada cuenta que se conecta es una persona: Mateo (ChatGPT), Vera (Claude) y Nico (Google). Cada una atiende los casos de una tienda de ropa ficticia (Casa Bruma): lee el mensaje, busca el pedido, consulta la política, actúa sobre la base de datos, escribe al cliente y toca la campana. Cada movimiento sale de una operación real del agente.
 
 ## Para quién
 
@@ -21,9 +21,9 @@ Una oficina en la que se ve trabajar a un agente de IA de atención al cliente. 
 
 ## Hechos
 
-- El modelo es el de la cuenta de ChatGPT de Pedro, a través de Codex app-server, en local.
-- La web publicada no reproduce nada grabado: se conecta al CaseFlow abierto en el ordenador de quien la visita y trabaja con su cuenta. OpenAI no permite usar la sesión de ChatGPT en un servicio alojado.
-- El modelo por defecto es GPT-6.2 Sol.
+- Los modelos son los de la suscripción de quien lo usa. Sin claves de API: Pedro no las quiere.
+- Se descarga desde pedrogomez.dev, sin pasar por GitHub. La web no reproduce nada grabado: si el programa está abierto, se conecta con él.
+- Por defecto, en cada cuenta, el modelo más barato que resuelve bien los diez tipos de caso.
 - Servidor en Rust, SQLite, web con Vite y Three.js.
 - Empezado el 24 de diciembre de 2026. La oficina enseña la fecha del día y la de creación.
 - Todos los clientes, pedidos y textos son inventados.

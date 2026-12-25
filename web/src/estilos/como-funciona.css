@@ -36,6 +36,7 @@ html:has(.pagina-como) { scroll-padding-top: 90px; }
 .esquema .pieza.principal rect { fill: var(--azulado); stroke: none; }
 .esquema .pieza text { text-anchor: middle; font-size: 15px; fill: var(--tenue); }
 .esquema .pieza .nombre { font-size: 19px; font-weight: 700; fill: var(--tinta); }
+.esquema .menuda .nombre { font-size: 16px; }
 .esquema .principal text, .esquema .principal .nombre { fill: #fff; }
 .esquema .zona { font-size: 15px; font-weight: 650; fill: var(--tenue); }
 .esquema .nota-via { font-size: 14px; fill: var(--tinta); }

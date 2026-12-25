@@ -171,8 +171,7 @@ fn mete_casos(banco: &Banco) {
         .app
         .almacen
         .escribir(|tx| {
-            let ajustes = caseflow::ajustes::leer(tx)?;
-            let id = caseflow::jornada::poner_en_marcha(tx, plan.total(), "prueba", &ajustes)?;
+            let id = caseflow::jornada::poner_en_marcha(tx, plan.total(), &["chatgpt"])?;
             caseflow::caos::generar(tx, id, &plan)
         })
         .expect("casos");

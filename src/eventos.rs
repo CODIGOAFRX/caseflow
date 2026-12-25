@@ -22,6 +22,7 @@ pub enum Tipo {
     CasoResuelto,
     CasoFallido,
     CasoReintentado,
+    AgenteBaja,
     JornadaParada,
     JornadaTerminada,
 }
@@ -41,6 +42,7 @@ impl Tipo {
             Self::CasoResuelto => "caso.resuelto",
             Self::CasoFallido => "caso.fallido",
             Self::CasoReintentado => "caso.reintentado",
+            Self::AgenteBaja => "agente.baja",
             Self::JornadaParada => "jornada.parada",
             Self::JornadaTerminada => "jornada.terminada",
         }
@@ -55,8 +57,12 @@ pub struct Evento {
     pub tipo: String,
     pub momento: String,
     pub datos: Value,
+    /// Quién protagoniza el evento.
+    pub agente: Option<String>,
 }
 
+/// El protagonista de un evento de un caso es quien lo lleva en ese momento. Lo que hace una
+/// persona (meter un caso, decidirlo o reintentarlo) no es de nadie.
 pub fn registrar(
     con: &Connection,
     jornada: i64,
@@ -64,14 +70,38 @@ pub fn registrar(
     tipo: Tipo,
     datos: Value,
 ) -> Resultado<()> {
+    let de_una_persona = matches!(
+        tipo,
+        Tipo::CasoEntrado | Tipo::CasoDecidido | Tipo::CasoReintentado
+    );
+    let agente: Option<String> = match caso.filter(|_| !de_una_persona) {
+        Some(caso) => con
+            .query_row("SELECT agente FROM casos WHERE id = ?1", [caso], |f| {
+                f.get(0)
+            })
+            .optional()?
+            .flatten(),
+        None => None,
+    };
+    registrar_de(con, jornada, caso, agente.as_deref(), tipo, datos)
+}
+
+pub fn registrar_de(
+    con: &Connection,
+    jornada: i64,
+    caso: Option<i64>,
+    agente: Option<&str>,
+    tipo: Tipo,
+    datos: Value,
+) -> Resultado<()> {
     con.execute(
-        "INSERT INTO eventos (jornada, caso, tipo, momento, datos) VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![jornada, caso, tipo.nombre(), ahora(con)?, datos.to_string()],
+        "INSERT INTO eventos (jornada, caso, tipo, momento, datos, agente) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![jornada, caso, tipo.nombre(), ahora(con)?, datos.to_string(), agente],
     )?;
     Ok(())
 }
 
-const COLUMNAS: &str = "SELECT id, jornada, caso, tipo, momento, datos FROM eventos";
+const COLUMNAS: &str = "SELECT id, jornada, caso, tipo, momento, datos, agente FROM eventos";
 
 fn de_fila(f: &Row<'_>) -> rusqlite::Result<Evento> {
     let datos: String = f.get(5)?;
@@ -82,6 +112,7 @@ fn de_fila(f: &Row<'_>) -> rusqlite::Result<Evento> {
         tipo: f.get(3)?,
         momento: f.get(4)?,
         datos: serde_json::from_str(&datos).unwrap_or(Value::Null),
+        agente: f.get(6)?,
     })
 }
 

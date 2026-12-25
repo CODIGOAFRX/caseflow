@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { EQUIPO } from '../equipo.js';
+import { ASPECTOS } from './aspectos.js';
+import { puesto } from './rutas.js';
 import { anillo, caja, capsula, cilindro, en, esfera, fundir, grupo, lamina, material } from './piezas.js';
 import { pintarCalendario, pintarTablero } from './rotulos.js';
 
@@ -58,35 +61,49 @@ export function crearMobiliario(tema) {
   };
   const hueco = ventana(1.75);
 
-  // Mesa de Mateo.
+  // La mesa de los tres: dos en el lado largo y uno en la cabecera.
   const mesa = grupo(
-    caja(3.1, 0.1, 1.35, m.madera, 0, 0.93, 0, 0.05), caja(0.72, 0.8, 1.1, m.principal, 1.1, 0.1, 0, 0.05),
-    caja(0.6, 0.03, 0.03, m.claro, 1.1, 0.7, 0.57, 0.01), caja(0.6, 0.03, 0.03, m.claro, 1.1, 0.42, 0.57, 0.01),
-    caja(0.1, 0.93, 0.1, m.maderaOscura, -1.4, 0, 0.5), caja(0.1, 0.93, 0.1, m.maderaOscura, -1.4, 0, -0.5), caja(1.9, 0.5, 0.05, m.principal, -0.35, 0.42, 0.52, 0.02),
+    caja(4.2, 0.1, 1.6, m.madera, 0, 0.93, 0, 0.05), caja(0.62, 0.8, 1.3, m.principal, 1.7, 0.1, 0, 0.05),
+    ...[0.7, 0.42].map((y) => caja(0.42, 0.03, 0.03, m.claro, 1.7, y, 0.67, 0.01)), caja(2.9, 0.4, 0.05, m.principal, -0.15, 0.5, 0.66, 0.02),
+    ...[0.64, -0.64].map((z) => caja(0.1, 0.93, 0.1, m.maderaOscura, -1.95, 0, z)),
   );
-  pon(en(mesa, 0, 0, 0.95));
+  pon(en(mesa, 0.1, 0, 0.85));
   const flexo = grupo(cilindro(0.17, 0.19, 0.05, m.oscuro), en(capsula(0.022, 0.5, m.oscuro), 0.08, 0.32, 0), cilindro(0.09, 0.19, 0.19, m.acento, 0.2, 0.55, 0));
   flexo.children[1].rotation.z = -0.3;
   flexo.children[2].rotation.z = 0.55;
-  pon(en(flexo, -1.3, 1.03, 0.75, -0.5));
-  const portatil = grupo(caja(0.78, 0.035, 0.52, m.metal, 0, 0, 0, 0.015), caja(0.78, 0.52, 0.035, m.metal, 0, 0.02, 0.27, 0.015));
-  portatil.children[1].rotation.x = 0.3;
-  portatil.children[1].position.z = 0.36;
-  pon(en(portatil, 0, 1.03, 0.72), en(cilindro(0.07, 0.07, 0.01, m.acento, 0, 0, 0), 0, 1.27, 1.13));
-  fijo.children.at(-1).rotation.x = Math.PI / 2 + 0.3;
-  pon(cilindro(0.09, 0.075, 0.18, m.segundo, -0.78, 1.03, 1.2));
-  for (const [dx, a, c] of [[-0.02, 0.15, m.acento], [0.03, -0.2, m.oro], [0, 0.05, m.oscuro]]) { const l = capsula(0.012, 0.22, c, -0.78 + dx, 1.28, 1.2); l.rotation.z = a; pon(l); }
-  const tazaMesa = en(grupo(cilindro(0.09, 0.075, 0.16, material(tema.taza, { rugosidad: 0.35 })), anillo(0.052, 0.015, material(tema.taza, { rugosidad: 0.35 }), 0.1, 0.08, 0), cilindro(0.078, 0.078, 0.005, material(0x4b2a18), 0, 0.152, 0)), 0.62, 1.03, 0.85);
-  vivo.add(tazaMesa);
+  pon(en(flexo, 0.05, 1.03, 1.3, -0.2));
+  pon(cilindro(0.09, 0.075, 0.18, m.segundo, 0.5, 1.03, 1.4));
+  for (const [dx, a, c] of [[-0.02, 0.15, m.acento], [0.03, -0.2, m.oro], [0, 0.05, m.oscuro]]) { const l = capsula(0.012, 0.22, c, 0.5 + dx, 1.28, 1.4); l.rotation.z = a; pon(l); }
 
-  // Silla.
-  const silla = grupo(caja(0.78, 0.12, 0.74, m.segundo, 0, 0.5, 0, 0.06), caja(0.72, 0.72, 0.12, m.segundo, 0, 0.74, -0.38, 0.06), cilindro(0.05, 0.05, 0.38, m.oscuro, 0, 0.12, 0), caja(0.08, 0.3, 0.06, m.oscuro, 0, 0.55, -0.4));
-  for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; const p = caja(0.4, 0.05, 0.07, m.oscuro, Math.cos(a) * 0.2, 0.08, Math.sin(a) * 0.2, 0.02); p.rotation.y = -a; silla.add(p, esfera(0.055, m.oscuro, Math.cos(a) * 0.4, 0.055, Math.sin(a) * 0.4)); }
-  vivo.add(en(silla, 0, 0, -0.2));
-  pon(cilindro(2.7, 2.7, 0.025, m.alfombra, 0.1, 0.006, 0.45, 64), cilindro(2.35, 2.35, 0.03, m.alfombra2, 0.1, 0.006, 0.45, 64), cilindro(2.22, 2.22, 0.034, m.alfombra, 0.1, 0.006, 0.45, 64));
+  // Cada sitio: silla, portátil y taza. Sin nadie, el portátil está cerrado y la silla arrimada.
+  const sitios = EQUIPO.map(({ id }, quien) => {
+    const { x, z, mira } = puesto('correo', quien), aspecto = ASPECTOS[id], funda = material(aspecto.jersey, { rugosidad: 0.6 });
+    const silla = grupo(caja(0.78, 0.12, 0.74, m.segundo, 0, 0.5, 0, 0.06), caja(0.72, 0.72, 0.12, m.segundo, 0, 0.74, -0.38, 0.06), cilindro(0.05, 0.05, 0.38, m.oscuro, 0, 0.12, 0), caja(0.08, 0.3, 0.06, m.oscuro, 0, 0.55, -0.4));
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; const p = caja(0.4, 0.05, 0.07, m.oscuro, Math.cos(a) * 0.2, 0.08, Math.sin(a) * 0.2, 0.02); p.rotation.y = -a; silla.add(p, esfera(0.055, m.oscuro, Math.cos(a) * 0.4, 0.055, Math.sin(a) * 0.4)); }
+    const tapa = grupo(caja(0.74, 0.5, 0.03, m.metal, 0, 0, 0, 0.015), caja(0.16, 0.16, 0.008, funda, 0, 0.17, 0.018, 0.004));
+    tapa.position.set(0, 0.03, 0.27);
+    const taza = grupo(cilindro(0.09, 0.075, 0.16, material(aspecto.taza, { rugosidad: 0.35 })), anillo(0.052, 0.015, material(aspecto.taza, { rugosidad: 0.35 }), 0.1, 0.08, 0), cilindro(0.078, 0.078, 0.005, material(0x4b2a18), 0, 0.152, 0));
+    // Todo se coloca respecto a la silla, mirando hacia la mesa.
+    const sitio = grupo(silla, en(grupo(caja(0.74, 0.035, 0.5, m.metal, 0, 0, 0, 0.015), tapa), 0, 1.03, 0.86), en(taza, 0.58, 1.03, 0.82));
+    vivo.add(en(sitio, x, 0, z, mira));
+    return {
+      silla, taza,
+      ocupar(si) {
+        tapa.rotation.x = si ? 0.3 : -Math.PI / 2 + 0.03;
+        tapa.position.y = si ? 0.03 : 0.055;
+        silla.position.z = si ? 0 : 0.2;
+        taza.visible = si;
+      },
+    };
+  });
+  for (const [r, c, alto] of [[1, m.alfombra, 0.025], [0.88, m.alfombra2, 0.03], [0.84, m.alfombra, 0.034]]) {
+    const a = cilindro(2.7 * r, 2.7 * r, alto, c, -0.1, 0.006, 0.45, 72);
+    a.scale.x = 1.3;
+    pon(a);
+  }
 
   // Tubo neumático y bandeja de entrada: por aquí cae el caos.
-  const bandeja = [2.15, 0.95];
+  const bandeja = [3.4, 0.4];
   pon(caja(0.95, 0.08, 0.8, m.maderaOscura, bandeja[0], 0.78, bandeja[1]), caja(0.12, 0.78, 0.12, m.maderaOscura, bandeja[0], 0, bandeja[1]), caja(0.6, 0.06, 0.6, m.maderaOscura, bandeja[0], 0, bandeja[1], 0.03));
   pon(caja(0.95, 0.12, 0.05, m.acento, bandeja[0], 0.84, bandeja[1] + 0.4, 0.02), caja(0.95, 0.12, 0.05, m.acento, bandeja[0], 0.84, bandeja[1] - 0.4, 0.02), caja(0.05, 0.12, 0.8, m.acento, bandeja[0] - 0.47, 0.84, bandeja[1], 0.02), caja(0.05, 0.12, 0.8, m.acento, bandeja[0] + 0.47, 0.84, bandeja[1], 0.02));
   const vidrio = new THREE.MeshPhysicalMaterial({ color: tema.vidrio, transparent: true, opacity: 0.28, roughness: 0.08, clearcoat: 1 });
@@ -238,5 +255,5 @@ export function crearMobiliario(tema) {
     vivo.add(b);
   }
 
-  return { fijo: fundir(fijo), vivo, luces, campana, sello, silla, tazaMesa, tablero, calendario, horas, minutos, curvaTubo: curva, bandeja, hueco };
+  return { fijo: fundir(fijo), vivo, luces, campana, sello, sitios, tablero, calendario, horas, minutos, curvaTubo: curva, bandeja, hueco };
 }

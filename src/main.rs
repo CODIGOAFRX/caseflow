@@ -1,7 +1,7 @@
-use std::net::{Ipv4Addr, SocketAddr};
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use caseflow::{App, Config, api};
+use caseflow::{Config, motor};
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -17,40 +17,23 @@ async fn main() -> ExitCode {
     }
 }
 
-fn abrir_navegador(direccion: &str) {
-    let (programa, previos): (_, &[&str]) = if cfg!(windows) {
-        ("rundll32", &["url.dll,FileProtocolHandler"])
-    } else if cfg!(target_os = "macos") {
-        ("open", &[])
-    } else {
-        ("xdg-open", &[])
-    };
-    if let Err(error) = std::process::Command::new(programa)
-        .args(previos)
-        .arg(direccion)
-        .spawn()
-    {
-        tracing::warn!("No se ha podido abrir el navegador: {error}");
+/// La carpeta del proyecto, donde están `web/dist`, `datos` y `node_modules`.
+fn raiz() -> Result<PathBuf, String> {
+    let compilado_en = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if compilado_en.is_dir() {
+        return Ok(compilado_en.to_path_buf());
     }
+    std::env::current_dir().map_err(|e| format!("No se puede leer la carpeta actual: {e}"))
 }
 
 async fn servir() -> Result<(), String> {
-    let config = Config::del_entorno()?;
-    // Sólo en esta máquina: el motor usa la sesión de ChatGPT de quien lo ejecuta.
-    let direccion = SocketAddr::from((Ipv4Addr::LOCALHOST, config.puerto));
-    let escucha = tokio::net::TcpListener::bind(direccion)
-        .await
-        .map_err(|e| {
-            format!("No se puede escuchar en {direccion}: {e}. ¿Ya hay un CaseFlow abierto?")
-        })?;
-    let app =
-        App::nueva(config).map_err(|e| format!("No se puede preparar la base de datos: {e}"))?;
-    app.arrancar();
-    tracing::info!("CaseFlow en http://{direccion}");
-    if std::env::args().any(|a| a == "--abrir") {
-        abrir_navegador(&format!("http://{direccion}"));
+    let config = Config::del_entorno(&raiz()?)?;
+    let puerto = config.puerto;
+    let servidor = caseflow::escuchar(config).await?;
+    if std::env::args().any(|a| a == "--abrir")
+        && let Err(error) = motor::abrir_en_navegador(&format!("http://127.0.0.1:{puerto}"))
+    {
+        tracing::warn!("No se ha podido abrir el navegador: {error}");
     }
-    axum::serve(escucha, api::router(app))
-        .await
-        .map_err(|e| format!("El servidor se ha detenido: {e}"))
+    servidor.atender().await
 }

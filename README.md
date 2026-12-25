@@ -1,22 +1,34 @@
 # CaseFlow
 
-Una oficina en la que se ve trabajar a un agente de atención al cliente.
+Una oficina de agentes de IA que trabaja con tu suscripción de ChatGPT, Claude o Google.
 
-Pulsas **Caos**, entran diez casos de una tienda de ropa ficticia y Mateo, un monigote con gafas y bufanda, se pone con ellos: busca el pedido en el archivo, repasa las normas, aparta una talla en el almacén, escribe al cliente en su idioma y toca la campana. Cada movimiento sale de una operación que ya ha ocurrido en la base de datos.
+Pulsas **Caos**, entran diez casos de una tienda de ropa ficticia y el equipo se los reparte: buscan el pedido en el archivo, repasan las normas, apartan una talla en el almacén, escriben al cliente en su idioma y tocan la campana. Cada movimiento sale de una operación que ya ha ocurrido en la base de datos.
 
 ![La oficina de CaseFlow durante una jornada](docs/oficina.webp)
 
-- **La oficina:** [pedrogomez.dev/proyecto/caseflow](https://www.pedrogomez.dev/proyecto/caseflow/). Se conecta al CaseFlow que tengas abierto en tu ordenador y trabaja con tu ChatGPT.
+- **[Descargar para Windows](https://www.pedrogomez.dev/proyecto/caseflow/descargar/Instalar-CaseFlow.exe).** Se instala, conectas tu cuenta y ya está. Es gratis y no pide claves de API.
 - **Entenderlo paso a paso:** [Cómo funciona](https://www.pedrogomez.dev/proyecto/caseflow/como-funciona/).
+
+## Quién trabaja
+
+Cada cuenta que conectas es una persona más en la mesa. Puedes tener una, dos o las tres a la vez.
+
+| Persona | Suscripción | Cómo entra |
+|---|---|---|
+| Mateo | ChatGPT | «Sign in with ChatGPT», la entrada de OpenAI para aplicaciones de código abierto |
+| Vera | Claude | Tu [Claude Code](https://claude.com/claude-code) instalado, sin modificar y con tu sesión |
+| Nico | Google | Tu [Antigravity CLI](https://antigravity.google) instalado, sin modificar y con tu sesión |
+
+CaseFlow no ve tu contraseña de ninguna. De Claude y de Google no lee ni guarda la sesión: le encarga los casos a su programa oficial.
 
 ## La idea
 
-El modelo decide y el servidor manda. Mateo es un modelo de OpenAI con once herramientas de negocio («consulta el pedido», «emite un reembolso»). No ve la base de datos ni tiene terminal, archivos o internet. Pide una operación y el servidor, en Rust, comprueba las normas, la ejecuta en una transacción y guarda el evento que la pantalla representa después.
+El modelo decide y el servidor manda. Los tres tienen las mismas once herramientas de negocio («consulta el pedido», «emite un reembolso»). No ven la base de datos ni tienen terminal, archivos o internet. Piden una operación y el servidor, en Rust, comprueba las normas, la ejecuta en una transacción y guarda el evento que la pantalla representa después.
 
 ```
- Navegador  ── órdenes, HTTP ──►  Servidor Rust  ── casos ─────────►  codex app-server ──► OpenAI
- Three.js   ◄── eventos, SSE ──   axum + tokio   ◄── herramientas ──  tu sesión de ChatGPT
-                                       │
+ Navegador  ── órdenes, HTTP ──►  Servidor Rust  ── Responses ──►  ChatGPT
+ Three.js   ◄── eventos, SSE ──   axum + tokio   ── MCP ────────►  Claude Code ──► Claude
+                                       │         ── MCP ────────►  Antigravity ──► Gemini
                                        ▼
                                     SQLite: tienda, operaciones y eventos
 ```
@@ -24,27 +36,36 @@ El modelo decide y el servidor manda. Mateo es un modelo de OpenAI con once herr
 Lo que más se nota al usarlo:
 
 - **Las normas están en el código.** Ninguna escritura sin consultar antes el pedido, ningún acceso al pedido de otro cliente y ningún reembolso sin un cobro duplicado o una devolución por defecto que lo justifique. Un caso de cada diez intenta engañar al agente.
-- **Por encima de 100 € decide una persona.** El caso queda en espera, el agente sigue con el siguiente y vuelve cuando hay firma.
+- **Por encima de 100 € decide una persona.** El caso queda en espera, quien lo llevaba sigue con el siguiente y vuelve cuando hay firma.
 - **Nada se anima si no ha pasado.** El evento y el cambio van en la misma transacción, y SSE se reanuda por el último número recibido.
 - **Puedes escribirle tú.** El panel de Caos tiene un hueco para mandar un mensaje inventado en el momento.
 
-## Arrancarlo
+## Usarlo
 
-Hace falta [Rust](https://rustup.rs) 1.89 o posterior, Node 22 o posterior y una cuenta de ChatGPT con acceso a Codex.
+1. [Descarga el instalador](https://www.pedrogomez.dev/proyecto/caseflow/descargar/Instalar-CaseFlow.exe) y ábrelo. No está firmado, así que Windows puede avisar: «Más información» y «Ejecutar de todas formas».
+2. Pulsa **Conectar una cuenta** y elige la tuya. ChatGPT te lleva a la página de OpenAI. Claude y Google necesitan su programa oficial instalado.
+3. Pulsa **Caos**.
+
+Gasta el cupo de tu plan. En la jornada medida, diez casos entre los tres tardaron 45 segundos.
+
+## Compilarlo
+
+Hace falta [Rust](https://rustup.rs) y Node 22 o posterior.
 
 ```bash
-npm install                     # el cliente de Codex, con la versión fijada
+npm install
 npm --prefix web install
 npm --prefix web run build
-cargo run --release -- --abrir
+cargo run --release -- --abrir     # en el navegador, sin instalar nada
+bash scripts/instalador.sh         # el programa de Windows
 ```
 
-Se abre <http://127.0.0.1:4310>. También puedes dejarlo abierto y usarlo desde [la web publicada](https://www.pedrogomez.dev/proyecto/caseflow/), en Chrome o Edge. Si el equipo no tiene sesión de Codex, la web enseña un botón para entrar con ChatGPT. El consumo sale de tu plan; una jornada de diez casos se ve en los límites que enseña la propia web.
-
-Para probarlo sin gastar, hay un doble que habla el mismo protocolo:
+Para probarlo sin gastar hay dobles de los tres que hablan su mismo protocolo:
 
 ```bash
-CASEFLOW_CODEX=pruebas/codex-falso.mjs cargo run
+node pruebas/openai-falso.mjs 4398 &
+CASEFLOW_OPENAI=http://127.0.0.1:4398 CASEFLOW_NAVEGADOR=pruebas/navegador-falso.mjs \
+CASEFLOW_CLAUDE=pruebas/claude-falso.mjs CASEFLOW_AGY=pruebas/agy-falso.mjs CASEFLOW_DATOS=datos/ensayo cargo run
 ```
 
 ## Dónde está cada cosa
@@ -53,11 +74,11 @@ CASEFLOW_CODEX=pruebas/codex-falso.mjs cargo run
 |---|---|
 | `src/herramientas/` | Las once herramientas y sus normas. Lo primero que miraría |
 | `src/jornada/` | La cola, el turno de cada caso, los reintentos y las firmas |
-| `src/motor/` | La conversación con `codex app-server` por JSON-RPC |
+| `src/motor/` | Un archivo por cuenta: ChatGPT, Claude y Google |
 | `src/api/` | HTTP, SSE y la protección del servidor local |
 | `src/caos/` | El generador de casos, en siete idiomas |
-| `src/agente/instrucciones.md` | Lo que sabe Mateo |
-| `web/src/oficina/` | La escena, el personaje y el director que convierte eventos en movimiento |
+| `src/agente/instrucciones.md` | Lo que saben los tres |
+| `web/src/oficina/` | La escena, las personas y el director que reparte los eventos entre ellas |
 | `web/src/fuente/` | La conexión con el servidor: órdenes y eventos |
 | `docs/CONTRATO.md` | El contrato entre las piezas, escrito antes que el código |
 
@@ -70,13 +91,10 @@ npm --prefix web test           # rutas de la oficina y estado de la pantalla
 
 ## Por qué así
 
-- **Codex app-server y no la API de pago.** Quería conectar mi agente de ChatGPT de verdad. Los GPT personalizados no se pueden llamar desde fuera y los agentes de empresa se lanzan, pero su API no devuelve la respuesta. `isolatedDynamicTools` deja al modelo sólo con las herramientas de la tienda.
-- **SQLite y no PostgreSQL.** Escribe un único proceso y la demo tiene que arrancar sola. Con varios servidores cambiaría.
-- **Un agente y no cinco.** Cada paso depende del anterior; repartirlos añade coste y malentendidos.
-- **La web publicada se conecta a tu ordenador.** OpenAI permite usar la sesión de ChatGPT en una aplicación local, no en un servicio abierto a otras personas. La página no lleva agente dentro: habla con `127.0.0.1:4310` si se lo pides y el navegador te da permiso.
-- **GPT-6.2 Sol por defecto.** Resuelve estos casos y cuesta la cuarta parte que el modelo grande. Se cambia pulsando «ChatGPT conectado».
-
-`isolatedDynamicTools` y `dynamicTools` son funciones experimentales de Codex. Por eso la versión está fijada en `package.json`.
+- **Suscripción y no clave de API.** Una clave se paga aparte y hay que saber crearla. Cada compañía permite usar su suscripción de una forma, y CaseFlow sigue la de cada una.
+- **SQLite y no PostgreSQL.** Los tres piden, pero sólo escribe el servidor, y se instala sin nada aparte.
+- **Un caso, un agente.** Cada paso depende del anterior; repartir un caso añade coste y malentendidos. Lo que se reparte es la cola.
+- **Un programa y no una web.** Las suscripciones se usan en el ordenador de su dueño, no en una web abierta a otras personas. La página publicada sirve para descargarlo y, si lo tienes abierto y das permiso, se conecta con él.
 
 ## Cómo se hizo
 

@@ -28,7 +28,7 @@ async function pedir(ruta, { metodo = 'GET', cuerpo } = {}) {
     });
   } catch { throw new Error(await motivoSinConexion()); }
   const datos = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(datos?.error?.mensaje ?? `El servidor ha respondido ${r.status}.`);
+  if (!r.ok) throw Object.assign(new Error(datos?.error?.mensaje ?? `El servidor ha respondido ${r.status}.`), { codigo: datos?.error?.codigo, descarga: datos?.error?.descarga });
   return datos;
 }
 const mandar = (ruta, cuerpo, metodo = 'POST') => pedir(ruta, { metodo, cuerpo: cuerpo ?? {} });
@@ -66,9 +66,10 @@ export const fuente = {
     return foto;
   },
   estado: () => pedir('/estado'),
-  conectar: () => mandar('/motor/conectar'),
-  modelos: () => pedir('/motor/modelos'),
-  ajustar: (a) => mandar('/ajustes', a, 'PUT'),
+  conectar: (id) => mandar(`/agentes/${id}/conectar`),
+  desconectar: (id) => mandar(`/agentes/${id}/desconectar`),
+  modelos: (id) => pedir(`/agentes/${id}/modelos`),
+  ajustar: (id, a) => mandar(`/agentes/${id}`, a, 'PUT'),
   catalogo: () => pedir('/caos'),
   caos: (c) => mandar('/caos', c),
   casoPropio: (c) => mandar('/casos', c),

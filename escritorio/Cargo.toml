@@ -1,0 +1,33 @@
+[package]
+name = "caseflow-escritorio"
+version = "1.0.0"
+edition = "2024"
+description = "CaseFlow en su propia ventana"
+authors = ["Pedro Gómez"]
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "CaseFlow"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+caseflow = { path = ".." }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+tokio = { version = "1.53", features = ["rt-multi-thread"] }
+tracing = "0.1.45"
+tracing-subscriber = "0.3.24"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Es un proyecto aparte: no comparte compilación con el servidor.
+[workspace]

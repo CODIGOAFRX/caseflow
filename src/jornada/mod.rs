@@ -9,7 +9,6 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
 use serde_json::json;
 
-use crate::ajustes::Ajustes;
 use crate::bd::ahora;
 use crate::casos::{self, estado};
 use crate::error::{Error, Resultado};
@@ -26,8 +25,8 @@ pub const TERMINADA: &str = "terminada";
 pub struct Jornada {
     pub id: i64,
     pub estado: String,
-    pub modelo: String,
-    pub esfuerzo: String,
+    /// Quiénes la han puesto en marcha o han cogido algún caso.
+    pub agentes: Vec<String>,
     pub inicio: String,
     pub fin: Option<String>,
     /// Por qué está parada; `null` en los demás estados.
@@ -43,7 +42,7 @@ pub struct Jornada {
 
 /// La jornada más reciente, que es la única que puede estar viva.
 pub fn ultima(con: &Connection) -> Resultado<Option<Jornada>> {
-    let sql = "SELECT j.id, j.estado, j.modelo, j.esfuerzo, j.inicio, j.fin,
+    let sql = "SELECT j.id, j.estado, j.agentes, j.inicio, j.fin,
             COUNT(c.id),
             COUNT(CASE WHEN c.estado IN ('pendiente', 'en_curso') THEN 1 END),
             COUNT(CASE WHEN c.estado = 'resuelto' AND c.resultado = 'resuelto' THEN 1 END),
@@ -58,18 +57,17 @@ pub fn ultima(con: &Connection) -> Resultado<Option<Jornada>> {
         Ok(Jornada {
             id: f.get(0)?,
             estado: f.get(1)?,
-            modelo: f.get(2)?,
-            esfuerzo: f.get(3)?,
-            inicio: f.get(4)?,
-            fin: f.get(5)?,
-            total: f.get(6)?,
-            pendientes: f.get(7)?,
-            resueltos: f.get(8)?,
-            denegados: f.get(9)?,
-            en_aprobacion: f.get(10)?,
-            fallidos: f.get(11)?,
-            tokens: f.get(12)?,
-            motivo: f.get(13)?,
+            agentes: serde_json::from_str(&f.get::<_, String>(2)?).unwrap_or_default(),
+            inicio: f.get(3)?,
+            fin: f.get(4)?,
+            total: f.get(5)?,
+            pendientes: f.get(6)?,
+            resueltos: f.get(7)?,
+            denegados: f.get(8)?,
+            en_aprobacion: f.get(9)?,
+            fallidos: f.get(10)?,
+            tokens: f.get(11)?,
+            motivo: f.get(12)?,
         })
     });
     Ok(fila.optional()?)
@@ -78,12 +76,7 @@ pub fn ultima(con: &Connection) -> Resultado<Option<Jornada>> {
 /// Deja una jornada en marcha y devuelve su identificador. Los casos nuevos se unen a la que
 /// esté viva; sólo se abre otra cuando la anterior terminó sin firmas pendientes, de modo que
 /// todo caso sin acabar pertenece siempre a la última.
-pub fn poner_en_marcha(
-    con: &Connection,
-    nuevos: usize,
-    modelo: &str,
-    ajustes: &Ajustes,
-) -> Resultado<i64> {
+pub fn poner_en_marcha(con: &Connection, nuevos: usize, agentes: &[&str]) -> Resultado<i64> {
     let anterior = ultima(con)?;
     let (id, total) = match anterior {
         Some(j) if j.estado == EN_MARCHA => return Ok(j.id),
@@ -93,16 +86,28 @@ pub fn poner_en_marcha(
         }
         _ => {
             con.execute(
-                "INSERT INTO jornadas (estado, modelo, esfuerzo, inicio) VALUES ('en_marcha', ?1, ?2, ?3)",
-                params![modelo, ajustes.esfuerzo, ahora(con)?],
+                "INSERT INTO jornadas (estado, inicio) VALUES ('en_marcha', ?1)",
+                [ahora(con)?],
             )?;
             (con.last_insert_rowid(), 0)
         }
     };
+    for agente in agentes {
+        sumar_agente(con, id, agente)?;
+    }
     let total = total.saturating_add(i64::try_from(nuevos).unwrap_or(0));
-    let datos = json!({ "total": total, "modelo": modelo, "esfuerzo": ajustes.esfuerzo });
+    let datos = json!({ "total": total, "agentes": agentes });
     eventos::registrar(con, id, None, Tipo::JornadaIniciada, datos)?;
     Ok(id)
+}
+
+fn sumar_agente(con: &Connection, jornada: i64, agente: &str) -> Resultado<()> {
+    con.execute(
+        "UPDATE jornadas SET agentes = json_insert(agentes, '$[#]', ?2)
+         WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM json_each(agentes) WHERE value = ?2)",
+        params![jornada, agente],
+    )?;
+    Ok(())
 }
 
 fn reactivar(con: &Connection, jornada: i64) -> Resultado<()> {
@@ -113,26 +118,35 @@ fn reactivar(con: &Connection, jornada: i64) -> Resultado<()> {
     Ok(())
 }
 
-/// Coge el siguiente caso de la cola. Si no queda ninguno, da la jornada por terminada.
-pub fn siguiente(con: &Connection) -> Resultado<Option<i64>> {
+/// El siguiente caso de la cola para un agente. Tras una firma o un reintento, un caso espera a
+/// quien lo llevaba mientras esté entre los `disponibles`.
+pub fn siguiente(con: &Connection, agente: &str, disponibles: &[&str]) -> Resultado<Option<i64>> {
     let Some(jornada) = ultima(con)?.filter(|j| j.estado == EN_MARCHA) else {
         return Ok(None);
     };
-    let caso: Option<i64> = con
-        .query_row(
-            "SELECT id FROM casos WHERE jornada = ?1 AND estado = 'pendiente' ORDER BY prioridad, id LIMIT 1",
-            [jornada.id],
-            |f| f.get(0),
-        )
-        .optional()?;
+    let caso: Option<i64> = {
+        let mut consulta = con.prepare(
+            "SELECT id, agente FROM casos WHERE jornada = ?1 AND estado = 'pendiente' ORDER BY prioridad, id",
+        )?;
+        let mut filas = consulta.query([jornada.id])?;
+        let mut elegido = None;
+        while let Some(fila) = filas.next()? {
+            let suyo: Option<String> = fila.get(1)?;
+            if suyo.is_none_or(|s| s == agente || !disponibles.contains(&s.as_str())) {
+                elegido = Some(fila.get(0)?);
+                break;
+            }
+        }
+        elegido
+    };
     let Some(caso) = caso else {
-        terminar(con, &jornada)?;
         return Ok(None);
     };
     con.execute(
-        "UPDATE casos SET estado = 'en_curso', empezado = ?2, terminado = NULL WHERE id = ?1",
-        params![caso, ahora(con)?],
+        "UPDATE casos SET estado = 'en_curso', agente = ?3, empezado = ?2, terminado = NULL WHERE id = ?1",
+        params![caso, ahora(con)?, agente],
     )?;
+    sumar_agente(con, jornada.id, agente)?;
     eventos::registrar(
         con,
         jornada.id,
@@ -141,6 +155,49 @@ pub fn siguiente(con: &Connection) -> Resultado<Option<i64>> {
         json!({ "intento": 1 }),
     )?;
     Ok(Some(caso))
+}
+
+/// Con nadie trabajando: la jornada termina si no queda nada en la cola, y se para si queda
+/// y no hay quien lo coja (`sin_nadie` dice por qué).
+pub fn cerrar_si_toca(con: &Connection, sin_nadie: Option<&str>) -> Resultado<()> {
+    let Some(jornada) = ultima(con)?.filter(|j| j.estado == EN_MARCHA) else {
+        return Ok(());
+    };
+    if jornada.pendientes == 0 {
+        terminar(con, &jornada)?;
+    } else if let Some(motivo) = sin_nadie {
+        parar(con, motivo)?;
+    }
+    Ok(())
+}
+
+pub fn lo_lleva(con: &Connection, caso: i64, agente: &str) -> Resultado<bool> {
+    let sql = "SELECT EXISTS (SELECT 1 FROM casos WHERE id = ?1 AND agente = ?2)";
+    Ok(con.query_row(sql, params![caso, agente], |f| f.get(0))?)
+}
+
+/// Un agente deja la oficina a mitad: lo que tenía entre manos vuelve a la cola.
+pub fn baja(con: &Connection, agente: &str, motivo: &str) -> Resultado<()> {
+    let caso: Option<i64> = con
+        .query_row(
+            "SELECT id FROM casos WHERE estado = 'en_curso' AND agente = ?1",
+            [agente],
+            |f| f.get(0),
+        )
+        .optional()?;
+    if let Some(caso) = caso
+        && !resolver(con, caso)?
+    {
+        con.execute(
+            "UPDATE casos SET estado = 'pendiente', empezado = NULL WHERE id = ?1",
+            [caso],
+        )?;
+    }
+    if let Some(jornada) = ultima(con)?.filter(|j| j.estado == EN_MARCHA) {
+        let datos = json!({ "motivo": motivo });
+        eventos::registrar_de(con, jornada.id, caso, Some(agente), Tipo::AgenteBaja, datos)?;
+    }
+    Ok(())
 }
 
 fn terminar(con: &Connection, jornada: &Jornada) -> Resultado<()> {
@@ -241,8 +298,8 @@ fn sigue_en_curso(con: &Connection, caso: i64) -> Resultado<bool> {
 }
 
 /// El motor ha fallado y se prueba otra vez sin sacar el caso de las manos del agente.
-pub fn anotar_reintento(con: &Connection, caso: i64, intento: u32) -> Resultado<()> {
-    if sigue_en_curso(con, caso)? {
+pub fn anotar_reintento(con: &Connection, agente: &str, caso: i64, intento: u32) -> Resultado<()> {
+    if sigue_en_curso(con, caso)? && lo_lleva(con, caso, agente)? {
         let datos = json!({ "intento": intento });
         eventos::registrar(
             con,
@@ -327,8 +384,7 @@ pub fn recuperar_fallido(con: &Connection, caso: i64) -> Resultado<()> {
 /// Cuenta que una jornada que ya existía vuelve a estar en marcha.
 fn anunciar(con: &Connection, jornada: i64) -> Resultado<()> {
     if let Some(actual) = ultima(con)?.filter(|j| j.id == jornada) {
-        let esfuerzo = crate::ajustes::leer(con)?.esfuerzo;
-        let datos = json!({ "total": actual.total, "modelo": actual.modelo, "esfuerzo": esfuerzo });
+        let datos = json!({ "total": actual.total, "agentes": actual.agentes });
         eventos::registrar(con, jornada, None, Tipo::JornadaIniciada, datos)?;
     }
     Ok(())

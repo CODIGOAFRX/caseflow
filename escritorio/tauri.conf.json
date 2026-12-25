@@ -1,0 +1,25 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "CaseFlow",
+  "mainBinaryName": "CaseFlow",
+  "version": "1.0.0",
+  "identifier": "dev.pedrogomez.caseflow",
+  "build": { "frontendDist": "portada" },
+  "app": { "windows": [], "security": { "csp": null } },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "resources": { "../web/dist": "web" },
+    "publisher": "Pedro Gómez",
+    "homepage": "https://www.pedrogomez.dev/proyecto/caseflow/",
+    "copyright": "© 2026 Pedro Gómez. Licencia MIT.",
+    "licenseFile": "../LICENSE",
+    "shortDescription": "Agentes de atención al cliente que se ven trabajar",
+    "longDescription": "Conecta tu suscripción de ChatGPT, Claude o Google y mira trabajar a tus agentes en una tienda de ropa inventada.",
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": { "installMode": "currentUser", "languages": ["Spanish"], "installerIcon": "icons/icon.ico" }
+    }
+  }
+}

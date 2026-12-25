@@ -3,6 +3,7 @@ export function crearEstado(alCambiar) {
   let casos = new Map(), aprobaciones = new Map(), historial = new Map(), jornada = null;
 
   function vaciar() { casos = new Map(); aprobaciones = new Map(); historial = new Map(); }
+  const quien = (e) => (e.agente ? { agente: e.agente } : {});
   const poner = (id, datos) => casos.set(id, { ...casos.get(id), ...datos });
 
   const cambios = {
@@ -12,7 +13,7 @@ export function crearEstado(alCambiar) {
       jornada = { id: e.jornada, estado: 'en_marcha', inicio: e.momento, ...e.datos };
     },
     'caso.entrado': (e) => { casos.set(e.caso, { ...e.datos.caso, estado: 'pendiente' }); },
-    'caso.empezado': (e) => poner(e.caso, { estado: 'en_curso' }),
+    'caso.empezado': (e) => poner(e.caso, { estado: 'en_curso', ...quien(e) }),
     'caso.respondido': (e) => poner(e.caso, { respuesta: e.datos.mensaje }),
     'caso.escalado': (e) => {
       poner(e.caso, { estado: 'esperando_aprobacion' });
@@ -22,6 +23,7 @@ export function crearEstado(alCambiar) {
     'caso.resuelto': (e) => poner(e.caso, { estado: 'resuelto', ...e.datos }),
     'caso.fallido': (e) => poner(e.caso, { estado: 'fallido', resumen: e.datos.motivo }),
     'caso.reintentado': (e) => poner(e.caso, { estado: 'pendiente', resumen: null }),
+    'agente.baja': (e) => { if (casos.has(e.caso)) poner(e.caso, { estado: 'pendiente', agente: null }); },
     'jornada.parada': (e) => {
       jornada = { ...jornada, estado: 'parada', motivo: e.datos.motivo };
       for (const c of casos.values()) if (c.estado === 'en_curso') poner(c.id, { estado: 'pendiente' });

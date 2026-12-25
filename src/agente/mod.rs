@@ -3,13 +3,16 @@
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::{Value, json};
 
+use crate::agentes::Agente;
 use crate::casos;
 use crate::error::Resultado;
 
-pub const INSTRUCCIONES: &str = include_str!("instrucciones.md");
+const INSTRUCCIONES: &str = include_str!("instrucciones.md");
 
-pub const INSTRUCCIONES_DE_ENTORNO: &str =
-    "Trabaja sólo con las herramientas de la tienda. No tienes terminal, archivos ni internet.";
+/// Las instrucciones con el nombre de quien las va a seguir.
+pub fn instrucciones(agente: Agente) -> String {
+    INSTRUCCIONES.replace("{nombre}", agente.nombre())
+}
 
 /// Un último aviso si el agente se para sin terminar, con lo que falta exactamente.
 pub fn recordatorio(con: &Connection, caso: i64) -> Resultado<&'static str> {
