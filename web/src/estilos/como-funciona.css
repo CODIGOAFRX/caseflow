@@ -80,6 +80,8 @@ html:has(.pagina-como) { scroll-padding-top: 90px; }
 
 .final { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px !important; }
 
+/* En el móvil no cabe junto a las tres páginas: el enlace al código está también al final. */
+@media (max-width: 560px) { .pagina-como .barra .boton { display: none; } }
 @media (max-width: 860px) {
   .pagina-como .barra .boton { padding: 0 14px; font-size: .9375rem; }
   .escenario { height: 48dvh; margin-bottom: 0; z-index: 2; background: var(--fondo); box-shadow: 0 14px 22px -20px light-dark(rgb(28 62 77 / .8), #000); }

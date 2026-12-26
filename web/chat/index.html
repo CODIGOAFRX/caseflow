@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Un equipo que sólo te escribe cuando te necesita · CaseFlow</title>
+<meta name="description" content="La pantalla de quien trabaja en la tienda: un chat con tres agentes que atienden a los clientes y sólo preguntan cuando hace falta.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<script src="/tema-previo.js"></script>
+<link rel="canonical" href="https://www.pedrogomez.dev/proyecto/caseflow/chat/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Pedro Gómez">
+<meta property="og:title" content="Un equipo que sólo te escribe cuando te necesita · CaseFlow">
+<meta property="og:description" content="Un chat con tres agentes que atienden a los clientes y sólo preguntan cuando hace falta.">
+<meta property="og:url" content="https://www.pedrogomez.dev/proyecto/caseflow/chat/">
+<meta property="og:image" content="https://www.pedrogomez.dev/proyecto/caseflow/og.jpg">
+<meta property="og:image:alt" content="Tres personas trabajando en la oficina, con la lista de casos a la derecha">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<script type="module" src="/src/chat.js"></script>
+</head>
+<body class="pagina-chat">
+<a class="salto" href="#hilo">Ir a la conversación</a>
+<header class="barra">
+  <a class="marca" href="%BASE_URL%" translate="no">CaseFlow</a>
+  <nav aria-label="Páginas"><a href="%BASE_URL%">Oficina</a><a href="%BASE_URL%sistema/">Sistema</a><a href="%BASE_URL%como-funciona/">Cómo funciona</a><a href="%BASE_URL%chat/" aria-current="page">Chat</a></nav>
+  <div class="ajustes" id="ajustes"></div>
+</header>
+<main class="puesto">
+  <h1 class="voz">El chat con tu equipo</h1>
+  <section class="charla" aria-label="Conversación con tu equipo">
+    <ul class="presencia" id="presencia" aria-label="Tu equipo"></ul>
+    <div class="rollo" id="rollo" tabindex="-1"><ol class="hilo" id="hilo" role="log" aria-label="Mensajes"></ol></div>
+    <form class="contestar" id="contestar"></form>
+  </section>
+  <aside class="cerrados" id="cerrados" aria-label="Casos cerrados"></aside>
+  <p class="aviso" id="aviso" role="alert" hidden></p>
+</main>
+<dialog id="caos" class="cajon" closedby="any" aria-labelledby="titulo-caos"></dialog>
+<dialog id="equipo" class="cajon" closedby="any" aria-labelledby="titulo-equipo"></dialog>
+<dialog id="ficha" class="cajon" closedby="any" aria-labelledby="titulo-ficha"></dialog>
+<noscript><p class="aviso">CaseFlow necesita JavaScript para abrir el chat.</p></noscript>
+</body>
+</html>

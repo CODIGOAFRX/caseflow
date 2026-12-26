@@ -5,19 +5,19 @@ import { modo } from '../tema.js';
 const ESPERA_CONFIRMACION = 4000, DOBLE_CLIC = 600;
 
 /** Lo de debajo de la oficina: qué está pasando y los mandos de la jornada. */
-export function crearPie(zona, { estado, fuente, avisar, abrirTablas, recargar, girar }) {
+export function crearPie(zona, { estado, fuente, avisar, abrirTablas, recargar, girar, saludo = 'Oficina abierta el 24 de diciembre de 2026, para una entrevista.' }) {
   let preguntado = 0, servidorTermino = false;
 
   function resumen(j) {
-    const abiertos = estado.casos.filter((c) => c.estado === 'en_curso'), actual = abiertos[0];
-    if (!j) return h('p', null, 'Oficina abierta el 24 de diciembre de 2026, para una entrevista.');
+    const abiertos = estado.casos.filter((c) => c.estado === 'en_curso'), actual = abiertos[0], enCola = estado.casos.filter((c) => c.estado === 'pendiente').length;
+    if (!j) return h('p', null, saludo);
     if (j.estado === 'parada') return h('p', null, h('b', null, 'En pausa. '), j.motivo ?? '');
     if (j.estado === 'terminada') {
       const b = j.balance;
       const cuentas = [plural(b.resueltos, 'resuelto', 'resueltos'), b.denegados && plural(b.denegados, 'denegado', 'denegados'), b.en_aprobacion && `${b.en_aprobacion} a la espera de firma`, b.fallidos && `${b.fallidos} sin resolver`];
       return h('p', null, h('b', null, 'Jornada terminada. '), `${cuentas.filter(Boolean).join(', ')} en ${duracion(b.ms)}, con ${numero(b.tokens)} tokens.`);
     }
-    if (abiertos.length > 1) return h('p', null, h('b', null, `${abiertos.length} casos a la vez. `), `Quedan ${estado.casos.filter((c) => c.estado === 'pendiente').length} en cola.`);
+    if (abiertos.length > 1) return h('p', null, h('b', null, `${abiertos.length} casos a la vez. `), enCola ? `Quedan ${enCola} en cola.` : 'La cola está vacía.');
     return actual && h('p', null, h('b', null, `Caso ${actual.numero}. `), h('span', { lang: actual.idioma }, actual.asunto));
   }
 
@@ -47,10 +47,11 @@ export function crearPie(zona, { estado, fuente, avisar, abrirTablas, recargar, 
   }
 
   function* mandos(j) {
-    yield soloIcono('Girar la oficina a la izquierda', 'girarIzq', () => girar(-1));
-    yield soloIcono('Girar la oficina a la derecha', 'girarDer', () => girar(1));
+    if (girar) yield soloIcono('Girar la oficina a la izquierda', 'girarIzq', () => girar(-1));
+    if (girar) yield soloIcono('Girar la oficina a la derecha', 'girarDer', () => girar(1));
     yield soloIcono(modo.claro ? 'Modo oscuro' : 'Modo claro', modo.claro ? 'luna' : 'sol', () => modo.alternar());
-    yield soloIcono(sonido.activo ? 'Quitar el sonido' : 'Poner el sonido', sonido.activo ? 'sonido' : 'silencio', () => sonido.alternar());
+    // El sonido es de la oficina.
+    if (girar) yield soloIcono(sonido.activo ? 'Quitar el sonido' : 'Poner el sonido', sonido.activo ? 'sonido' : 'silencio', () => sonido.alternar());
     // Con el servidor ya terminado no hay nada que pausar, aunque la escena siga contándolo.
     if (j?.estado === 'en_marcha' && !servidorTermino) yield boton('Pausar', 'pausa', () => fuente.parar());
     if (j?.estado === 'parada') yield boton('Seguir', 'seguir', () => fuente.seguir());

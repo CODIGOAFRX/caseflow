@@ -1,5 +1,5 @@
 const NS = 'http://www.w3.org/2000/svg';
-function s(etiqueta, atributos, ...hijos) {
+export function s(etiqueta, atributos, ...hijos) {
   const e = document.createElementNS(NS, etiqueta);
   for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v);
   e.append(...hijos);

@@ -75,9 +75,10 @@ export const fuente = {
   casoPropio: (c) => mandar('/casos', c),
   parar: () => mandar('/jornada/parar'),
   seguir: () => mandar('/jornada/seguir'),
-  decidir: (id, decision) => mandar(`/aprobaciones/${id}`, { decision }),
+  decidir: (id, decision, nota) => mandar(`/aprobaciones/${id}`, { decision, ...(nota && { nota }) }),
   reintentar: (id) => mandar(`/casos/${id}/reintentar`),
   detalle: (id) => pedir(`/casos/${id}`),
   tabla: (n) => pedir(`/tablas/${n}`),
+  grabacion: (id) => pedir(`/jornadas/${id}/grabacion`),
   reiniciar: () => mandar('/reiniciar'),
 };

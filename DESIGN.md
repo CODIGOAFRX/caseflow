@@ -55,6 +55,26 @@ Una sola familia, Hanken Grotesk, alojada con la web. La jerarquía sale del tam
 - Se gira arrastrando, o con los dos botones de abajo, de octavo en octavo de vuelta. Doble clic vuelve al principio. Las paredes que quedan delante de la cámara se bajan; las de enfrente suben.
 - El calendario, el reloj y el tablero dicen la verdad.
 
+## Sistema
+
+- Cuenta un solo caso, no un catálogo de piezas. Tres cajas que se leen como una frase: **el cliente escribe, el modelo decide, el servidor manda**. Dentro va lo de verdad: el mensaje, la petición, las normas y por cuál de las tres salidas ha ido (sí, no, o decide una persona).
+- Arriba, dos frases en claro: qué quiere la IA y qué contesta el servidor. Se tienen que entender sin mirar nada más.
+- Nada se alinea por casualidad: los tres agentes van juntos en una caja porque son intercambiables. La cola son clientes esperando, la firma se da donde se decide y SQLite se nombra al guardar. No hay cajas para la infraestructura.
+- Una sola caja encendida cada vez, la que está trabajando. Todas las flechas van a la misma altura, y la vuelta va por debajo.
+- El caso se recorre paso a paso con los botones o con las flechas del teclado, como una presentación. El detalle entero se abre encima, sólo si se pide.
+- El servidor tarda menos de un milisegundo, así que en directo cada paso se cuenta despacio: pide, se comprueba, sale. Un rechazo se queda más tiempo.
+- Debajo, y más pequeño, un carril por agente. En él, el fondo es el modelo pensando y cada raya una llamada: gris si no cambia nada, verde azulado si cambia datos, teja si se rechaza, ámbar si espera firma. Los ratos sin trabajo se pliegan y dicen cuánto duraron.
+- Sin personajes y sin adornos. La letra monoespaciada, sólo para nombres y datos reales.
+- Las normas de `web/src/normas.js` son las del servidor, en su orden; lo vigila una prueba.
+
+## Chat
+
+- Para alguien que no sabe de IA. Ni modelos, ni herramientas, ni tokens, ni códigos: si una palabra no se diría en la tienda, sobra.
+- Silencio por defecto. Los agentes sólo escriben cuando necesitan una decisión o para decir que ya está; lo demás va a «Casos cerrados».
+- Se contesta siempre en el mismo sitio, abajo: ámbar si alguien espera, y neutro si no. El recado que se escribe ahí le llega de verdad al agente.
+- Que trabajan se nota por el aro que gira en su retrato. Es el único movimiento continuo.
+- Los tres retratos (`web/src/caras/`) son los personajes de la oficina, con el trazo del icono.
+
 ## Movimiento
 
 - En la oficina, todo movimiento nace de un evento. La excepción es la calma: teclea, bebe café y nieva.

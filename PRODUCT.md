@@ -17,6 +17,8 @@ Un programa de Windows con una oficina en la que se ve trabajar a agentes de IA 
 - Se sigue el trabajo sin leer un registro: dónde está Sol, qué caso lleva, cuántos quedan, cuáles tienen su tic verde.
 - Hay un momento en que Sol necesita una firma humana, y la persona decide.
 - Al acabar se revisa todo: respuestas, cambios en la base de datos e historial.
+- «Sistema» enseña lo mismo que la oficina para quien quiere ver las tripas: llamadas, normas, respuestas, rechazos y cambios, en directo y sin personajes. Va después de la oficina.
+- «Chat» es el producto para quien trabaja en la tienda y no sabe nada de IA: tres compañeros virtuales que sólo escriben cuando necesitan una decisión, y la lista de lo que van cerrando. Sin herramientas, modelos ni tokens a la vista.
 - La página «Cómo funciona» explica el sistema paso a paso, para que Pedro lo estudie y quien entrevista lo entienda.
 
 ## Hechos

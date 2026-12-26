@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CaseFlow por dentro: cada llamada, en directo</title>
+<meta name="description" content="El sistema de CaseFlow en directo: qué pide cada modelo, qué norma comprueba el servidor, qué contesta y qué cambia en la base de datos.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<script src="/tema-previo.js"></script>
+<link rel="canonical" href="https://www.pedrogomez.dev/proyecto/caseflow/sistema/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Pedro Gómez">
+<meta property="og:title" content="CaseFlow por dentro: cada llamada, en directo">
+<meta property="og:description" content="Qué pide cada modelo, qué comprueba el servidor y qué cambia en la base de datos.">
+<meta property="og:url" content="https://www.pedrogomez.dev/proyecto/caseflow/sistema/">
+<meta property="og:image" content="https://www.pedrogomez.dev/proyecto/caseflow/og.jpg">
+<meta property="og:image:alt" content="Tres personas trabajando en la oficina, con la lista de casos a la derecha">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<script type="module" src="/src/sistema.js"></script>
+</head>
+<body class="pagina-sistema">
+<a class="salto" href="#recorrido">Ir al recorrido</a>
+<header class="barra">
+  <a class="marca" href="%BASE_URL%" translate="no">CaseFlow</a>
+  <nav aria-label="Páginas"><a href="%BASE_URL%">Oficina</a><a href="%BASE_URL%sistema/" aria-current="page">Sistema</a><a href="%BASE_URL%como-funciona/">Cómo funciona</a><a href="%BASE_URL%chat/">Chat</a></nav>
+  <div class="motor" id="motor"></div>
+  <button class="boton fuerte" id="abrir-caos" type="button" aria-haspopup="dialog">Caos</button>
+</header>
+<main class="consola">
+  <h1 class="voz">El sistema en directo</h1>
+  <section class="recorrido" id="recorrido" aria-label="Un caso, paso a paso" tabindex="-1"></section>
+  <section class="trazas" id="trazas" aria-label="Los tres agentes en el tiempo" hidden></section>
+  <div class="pie" id="pie"></div>
+  <p class="aviso" id="aviso" role="alert" hidden></p>
+</main>
+<dialog id="detalle" class="cajon" closedby="any" aria-label="Detalle"></dialog>
+<dialog id="caos" class="cajon" closedby="any" aria-labelledby="titulo-caos"></dialog>
+<dialog id="equipo" class="cajon" closedby="any" aria-labelledby="titulo-equipo"></dialog>
+<dialog id="tablas" class="cajon ancho" closedby="any" aria-labelledby="titulo-tablas"></dialog>
+<noscript><p class="aviso">CaseFlow necesita JavaScript para enseñar el sistema en directo.</p></noscript>
+</body>
+</html>

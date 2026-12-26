@@ -3,11 +3,13 @@ import './estilos/base.css';
 import './estilos/oficina.css';
 import { Vector3 } from 'three';
 import { fuente } from './fuente/servidor.js';
+import { crearAvisos } from './interfaz/avisos.js';
 import { crearCaos } from './interfaz/caos.js';
 import { crearPanelCasos } from './interfaz/casos.js';
 import { h, icono } from './interfaz/dom.js';
 import { crearEquipo } from './interfaz/equipo.js';
 import { crearPie } from './interfaz/pie.js';
+import { puerta } from './interfaz/puerta.js';
 import { crearTablas } from './interfaz/tablas.js';
 import { EQUIPO } from './equipo.js';
 import { crearEstado } from './estado.js';
@@ -21,18 +23,7 @@ const $ = (s) => document.querySelector(s);
 const menosMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 const estrecho = matchMedia('(max-width: 860px)');
 
-const aviso = $('#aviso');
-let relojAviso;
-/** `enlace` es opcional: { texto, url, tono }. */
-function avisar(texto, enlace) {
-  // Un diálogo abierto tapa todo lo demás: el aviso tiene que salir dentro.
-  (document.querySelector('dialog[open]') ?? $('main')).append(aviso);
-  aviso.replaceChildren(texto, ...(enlace ? [' ', h('a', { href: enlace.url, target: '_blank', rel: 'noopener' }, enlace.texto)] : []));
-  aviso.dataset.tono = enlace?.tono ?? '';
-  aviso.hidden = false;
-  clearTimeout(relojAviso);
-  relojAviso = setTimeout(() => { aviso.hidden = true; }, enlace ? 14000 : 7000);
-}
+const avisar = crearAvisos($('#aviso'));
 
 await document.fonts.load('700 20px "Hanken Grotesk Variable"').catch(() => {});
 const lienzo = $('#oficina');
@@ -109,15 +100,9 @@ function pintarVacio() {
   ]));
 }
 
-/** La web publicada, antes de encontrar un CaseFlow abierto en este ordenador. */
 function pintarPuerta() {
   panel.vacio.dataset.clave = 'puerta';
-  panel.vacio.replaceChildren(
-    h('p.grande', null, 'Una oficina de agentes de IA que trabaja con tu suscripción.'),
-    h('p', null, 'Descarga CaseFlow, entra con tu cuenta de ChatGPT, de Claude o de Google y suelta un Caos. Atienden una tienda de ropa inventada, en directo y en tu ordenador.'),
-    h('a.boton.principal', { href: `${import.meta.env.BASE_URL}descargar/Instalar-CaseFlow.exe`, download: true }, 'Descargar para Windows'),
-    h('button.boton', { type: 'button', onclick: enlazar }, 'Ya la tengo abierta'),
-    h('p.nota', null, 'Es gratis y no pide claves. Al no estar firmada, Windows puede avisar: pulsa «Más información» y «Ejecutar de todas formas».'));
+  panel.vacio.replaceChildren(...puerta(enlazar));
 }
 
 const voz = $('#voz');
@@ -192,9 +177,9 @@ async function unir() {
       if (e.tipo.startsWith('jornada.')) pie.servidorEn(e.tipo.slice('jornada.'.length));
       director.recibir(e);
     },
-    alConectar(si) { if (si !== conectado) { conectado = si; if (si) aviso.hidden = true; else avisar('Se ha cortado la conexión con el servidor. Se reintenta sola.'); } if (si) refrescar(); },
+    alConectar(si) { if (si !== conectado) { conectado = si; if (si) avisar.quitar(); else avisar('Se ha cortado la conexión con el servidor. Se reintenta sola.'); } if (si) refrescar(); },
   });
-  aviso.hidden = true;
+  avisar.quitar();
   estado.cargar(foto);
   pie.servidorEn(foto.jornada?.estado);
   director.restaurar();

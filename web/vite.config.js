@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => {
     server: { proxy: { '/api': { target: 'http://127.0.0.1:4310', configure: (p) => p.on('proxyReq', (r) => { r.setHeader('Host', '127.0.0.1:4310'); r.removeHeader('Origin'); }) } } },
     build: {
       outDir: publica ? 'dist-publica' : 'dist', emptyOutDir: true, target: 'es2024', assetsInlineLimit: 0, modulePreload: { polyfill: false },
-      rollupOptions: { input: { oficina: ruta('index.html'), como: ruta('como-funciona/index.html') } },
+      rollupOptions: { input: { oficina: ruta('index.html'), sistema: ruta('sistema/index.html'), como: ruta('como-funciona/index.html'), chat: ruta('chat/index.html') } },
     },
   };
 });

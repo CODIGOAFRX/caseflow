@@ -68,6 +68,8 @@ CASEFLOW_OPENAI=http://127.0.0.1:4398 CASEFLOW_NAVEGADOR=pruebas/navegador-falso
 CASEFLOW_CLAUDE=pruebas/claude-falso.mjs CASEFLOW_AGY=pruebas/agy-falso.mjs CASEFLOW_DATOS=datos/ensayo cargo run
 ```
 
+CaseFlow se mira de tres maneras, con los mismos datos y a la vez. **Sistema** es la técnica: sigue un caso paso a paso, con lo que escribe el cliente, lo que pide el modelo, las normas que comprueba el servidor y lo que contesta. Se avanza con las flechas del teclado, y cada llamada se puede abrir entera. **Oficina** cuenta lo mismo con personas. **Chat** es la pantalla de quien trabaja en la tienda: los agentes sólo le escriben cuando necesitan una decisión, contesta con un botón (y un recado, si quiere) y ve la lista de casos cerrados. No hace falta saber nada de IA.
+
 La oficina se gira arrastrando con el ratón o el dedo, y con doble clic vuelve a su sitio. De serie va en modo oscuro; el botón del sol la pone de día.
 
 ## Dónde está cada cosa
